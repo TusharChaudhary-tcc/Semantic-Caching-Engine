@@ -24,21 +24,39 @@ import java.util.Objects;
 
 /**
  * In-process Stage-2 Cross-Encoder powered by ONNX Runtime Java.
- * Supports universal HuggingFace {@code tokenizer.json} (RoBERTa BPE, BGE, DeBERTa, BERT)
- * via DJL Tokenizers with fallback to pure-Java {@link WordPieceTokenizer} ({@code vocab.txt}),
- * plus optional bidirectional symmetric scoring: 0.5 * (score(q, c) + score(c, q)).
+ * Supports Dual-Verification:
+ * 1) Primary Query-Equivalence (e.g., quora-distilroberta-base with optional bidirectional symmetry)
+ * 2) Secondary Answer-Entailment (e.g., ms-marco-MiniLM-L-6-v2 scoring (query, cachedAnswer))
  */
 @Service
 public class OnnxCrossEncoderService implements CrossEncoderService, AutoCloseable {
 
     private static final Logger log = LoggerFactory.getLogger(OnnxCrossEncoderService.class);
 
+    private record ModelBundle(
+            OrtSession session,
+            HuggingFaceTokenizer hfTokenizer,
+            WordPieceTokenizer wordPieceTokenizer
+    ) implements AutoCloseable {
+        @Override
+        public void close() {
+            if (hfTokenizer != null) {
+                hfTokenizer.close();
+            }
+            if (session != null) {
+                try {
+                    session.close();
+                } catch (OrtException e) {
+                    log.warn("Error closing ONNX session", e);
+                }
+            }
+        }
+    }
+
     private final CrossEncoderConfig config;
     private OrtEnvironment environment;
-    private OrtSession session;
-    private HuggingFaceTokenizer hfTokenizer;
-    private WordPieceTokenizer wordPieceTokenizer;
-    private volatile boolean available = false;
+    private volatile ModelBundle primaryModel;
+    private volatile ModelBundle answerModel;
 
     public OnnxCrossEncoderService(CrossEncoderConfig config) {
         this.config = Objects.requireNonNull(config, "config must not be null");
@@ -51,54 +69,83 @@ public class OnnxCrossEncoderService implements CrossEncoderService, AutoCloseab
             return;
         }
 
-        Path modelPath = Path.of(config.getModelPath());
-        Path tokenizerJsonPath = Path.of(config.getTokenizerJsonPath());
-        Path vocabPath = Path.of(config.getVocabPath());
+        this.environment = OrtEnvironment.getEnvironment();
+        this.primaryModel = loadBundle(
+                "Primary Query-Equivalence",
+                Path.of(config.getModelPath()),
+                Path.of(config.getTokenizerJsonPath()),
+                Path.of(config.getVocabPath()),
+                config.isFailOnMissingModel()
+        );
 
+        if (config.isAnswerEnabled()) {
+            this.answerModel = loadBundle(
+                    "Secondary Answer-Entailment",
+                    Path.of(config.getAnswerModelPath()),
+                    Path.of(config.getAnswerTokenizerJsonPath()),
+                    Path.of(config.getVocabPath()),
+                    false
+            );
+        }
+    }
+
+    private ModelBundle loadBundle(
+            String label,
+            Path modelPath,
+            Path tokenizerJsonPath,
+            Path vocabPath,
+            boolean failOnMissing
+    ) {
         boolean hasHfTokenizer = Files.exists(tokenizerJsonPath);
         boolean hasWordPiece = Files.exists(vocabPath);
 
         if (!Files.exists(modelPath) || (!hasHfTokenizer && !hasWordPiece)) {
             String message = String.format(
-                    "Stage-2 Cross-Encoder artifacts not found (model=%s, tokenizerJson=%s, vocab=%s). Stage-2 verification will be bypassed.",
-                    modelPath.toAbsolutePath(), tokenizerJsonPath.toAbsolutePath(), vocabPath.toAbsolutePath()
+                    "%s ONNX artifacts not found (model=%s, tokenizerJson=%s, vocab=%s).",
+                    label, modelPath.toAbsolutePath(), tokenizerJsonPath.toAbsolutePath(), vocabPath.toAbsolutePath()
             );
-            if (config.isFailOnMissingModel()) {
+            if (failOnMissing) {
                 throw new IllegalStateException(message);
             }
-            log.warn(message);
-            return;
+            log.warn("{} Verification for this stage will be bypassed.", message);
+            return null;
         }
 
         try {
+            HuggingFaceTokenizer hfTok = null;
+            WordPieceTokenizer wpTok = null;
             if (hasHfTokenizer) {
                 Map<String, String> tokOptions = Map.of(
                         "maxLength", String.valueOf(config.getMaxSequenceLength()),
                         "truncation", "LONGEST_FIRST"
                 );
-                this.hfTokenizer = HuggingFaceTokenizer.newInstance(tokenizerJsonPath, tokOptions);
+                hfTok = HuggingFaceTokenizer.newInstance(tokenizerJsonPath, tokOptions);
             } else {
-                this.wordPieceTokenizer = WordPieceTokenizer.fromVocabFile(vocabPath);
+                wpTok = WordPieceTokenizer.fromVocabFile(vocabPath);
             }
-            this.environment = OrtEnvironment.getEnvironment();
             OrtSession.SessionOptions options = new OrtSession.SessionOptions();
             options.setOptimizationLevel(OrtSession.SessionOptions.OptLevel.ALL_OPT);
-            this.session = environment.createSession(modelPath.toString(), options);
-            this.available = true;
-            log.info("Stage-2 Cross-Encoder ONNX model loaded successfully from [{}] (tokenizer={}, symmetric={})",
-                    modelPath, hasHfTokenizer ? "HuggingFaceTokenizer" : "WordPieceTokenizer", config.isSymmetric());
+            OrtSession session = environment.createSession(modelPath.toString(), options);
+            log.info("{} ONNX model loaded successfully from [{}] (tokenizer={})",
+                    label, modelPath, hasHfTokenizer ? "HuggingFaceTokenizer" : "WordPieceTokenizer");
+            return new ModelBundle(session, hfTok, wpTok);
         } catch (IOException | OrtException e) {
-            this.available = false;
-            if (config.isFailOnMissingModel()) {
-                throw new IllegalStateException("Failed to initialize ONNX Cross-Encoder", e);
+            if (failOnMissing) {
+                throw new IllegalStateException("Failed to initialize " + label + " ONNX model", e);
             }
-            log.error("Failed to initialize ONNX Cross-Encoder; falling back to Stage-1 only.", e);
+            log.error("Failed to initialize {} ONNX model; bypassing.", label, e);
+            return null;
         }
     }
 
     @Override
     public boolean isAvailable() {
-        return available && session != null && (hfTokenizer != null || wordPieceTokenizer != null);
+        return primaryModel != null;
+    }
+
+    @Override
+    public boolean isAnswerVerificationAvailable() {
+        return answerModel != null;
     }
 
     @Override
@@ -106,34 +153,48 @@ public class OnnxCrossEncoderService implements CrossEncoderService, AutoCloseab
         if (query == null || query.isBlank() || candidatePrompt == null || candidatePrompt.isBlank()) {
             throw new IllegalArgumentException("query and candidatePrompt must not be null or blank");
         }
-        if (!isAvailable()) {
+        ModelBundle bundle = this.primaryModel;
+        if (bundle == null) {
             throw new IllegalStateException("CrossEncoderService is not available (model not loaded)");
         }
 
         String q = query.trim();
         String c = candidatePrompt.trim();
-        float forward = scoreSingleDirection(q, c);
+        float forward = runOnnxInference(bundle, q, c);
         if (!config.isSymmetric() || q.equals(c)) {
             return forward;
         }
-        float reverse = scoreSingleDirection(c, q);
+        float reverse = runOnnxInference(bundle, c, q);
         return 0.5f * (forward + reverse);
     }
 
-    private float scoreSingleDirection(String textA, String textB) {
+    @Override
+    public float scoreAnswer(String query, String cachedAnswer) {
+        if (query == null || query.isBlank() || cachedAnswer == null || cachedAnswer.isBlank()) {
+            return 0.0f;
+        }
+        ModelBundle bundle = this.answerModel;
+        if (bundle == null) {
+            return 0.0f;
+        }
+        // Answer-Entailment (query, cachedAnswer) is inherently asymmetric
+        return runOnnxInference(bundle, query.trim(), cachedAnswer.trim());
+    }
+
+    private float runOnnxInference(ModelBundle bundle, String textA, String textB) {
         long[] inputIds;
         long[] attentionMask;
         long[] tokenTypeIds;
 
-        if (hfTokenizer != null) {
-            Encoding encoding = hfTokenizer.encode(textA, textB);
+        if (bundle.hfTokenizer() != null) {
+            Encoding encoding = bundle.hfTokenizer().encode(textA, textB);
             inputIds = truncate(encoding.getIds(), config.getMaxSequenceLength());
             attentionMask = truncate(encoding.getAttentionMask(), config.getMaxSequenceLength());
             long[] rawTypeIds = encoding.getTypeIds();
             tokenTypeIds = rawTypeIds != null ? truncate(rawTypeIds, config.getMaxSequenceLength()) : new long[inputIds.length];
         } else {
             WordPieceTokenizer.EncodingResult encoding =
-                    wordPieceTokenizer.encodePair(textA, textB, config.getMaxSequenceLength());
+                    bundle.wordPieceTokenizer().encodePair(textA, textB, config.getMaxSequenceLength());
             inputIds = encoding.inputIds();
             attentionMask = encoding.attentionMask();
             tokenTypeIds = encoding.tokenTypeIds();
@@ -149,11 +210,11 @@ public class OnnxCrossEncoderService implements CrossEncoderService, AutoCloseab
             Map<String, OnnxTensor> inputs = new HashMap<>();
             inputs.put("input_ids", inputIdsTensor);
             inputs.put("attention_mask", attentionMaskTensor);
-            if (session.getInputNames().contains("token_type_ids")) {
+            if (bundle.session().getInputNames().contains("token_type_ids")) {
                 inputs.put("token_type_ids", tokenTypeIdsTensor);
             }
 
-            try (OrtSession.Result result = session.run(inputs)) {
+            try (OrtSession.Result result = bundle.session().run(inputs)) {
                 Object outputValue = result.get(0).getValue();
                 return extractProbability(outputValue);
             }
@@ -197,16 +258,13 @@ public class OnnxCrossEncoderService implements CrossEncoderService, AutoCloseab
     @PreDestroy
     @Override
     public void close() {
-        available = false;
-        if (hfTokenizer != null) {
-            hfTokenizer.close();
+        if (primaryModel != null) {
+            primaryModel.close();
+            primaryModel = null;
         }
-        if (session != null) {
-            try {
-                session.close();
-            } catch (OrtException e) {
-                log.warn("Error closing ONNX session", e);
-            }
+        if (answerModel != null) {
+            answerModel.close();
+            answerModel = null;
         }
     }
 }

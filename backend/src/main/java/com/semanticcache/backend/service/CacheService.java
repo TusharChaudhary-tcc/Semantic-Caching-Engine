@@ -264,7 +264,9 @@ public class CacheService {
             Duration duration = Duration.ofNanos(System.nanoTime() - startNanos);
             cacheMetrics.recordSimilarityScore(decision.score(), CacheMetrics.CacheOutcome.HIT);
             cacheMetrics.recordCacheHit(match.visibility(), duration);
-            String stage = decision.crossEncoderScore().isPresent() ? "CROSS_ENCODER_VERIFIED" : "VECTOR_SIMILARITY";
+            String stage = "ANSWER_ENTAILMENT_VERIFIED".equals(decision.reason())
+                    ? "ANSWER_ENTAILMENT_VERIFIED"
+                    : (decision.crossEncoderScore().isPresent() ? "CROSS_ENCODER_VERIFIED" : "VECTOR_SIMILARITY");
             log.info("Semantic cache HIT [{}] for prompt (stage1={}, stage2={})",
                     stage, decision.score(), decision.crossEncoderScore().orElse(null));
             return new CacheResponse(

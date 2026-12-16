@@ -106,6 +106,7 @@ public class DefaultCacheDecisionService implements CacheDecisionService {
 
         SearchResult bestVerifiedCandidate = null;
         float bestCrossEncoderScore = Float.NEGATIVE_INFINITY;
+        java.util.List<SearchResult> evaluatedCandidates = new java.util.ArrayList<>();
 
         int evaluated = 0;
         for (SearchResult candidate : candidates) {
@@ -129,9 +130,10 @@ public class DefaultCacheDecisionService implements CacheDecisionService {
                 break;
             }
             evaluated++;
+            evaluatedCandidates.add(candidate);
 
             float ceScore = crossEncoderService.score(query.trim(), candidate.prompt());
-            log.debug("Stage-2 Cross-Encoder scored candidate [{}] (stage1={}, stage2={})",
+            log.debug("Stage-2 Query-Equivalence scored candidate [{}] (stage1={}, stage2={})",
                     candidate.id(), candidate.score(), ceScore);
 
             if (ceScore > bestCrossEncoderScore) {
@@ -151,9 +153,42 @@ public class DefaultCacheDecisionService implements CacheDecisionService {
         }
 
         if (bestCrossEncoderScore >= stage2Threshold) {
-            log.debug("Stage-2 Cross-Encoder HIT: stage1={} stage2={} (threshold={})",
+            log.debug("Stage-2 Query-Equivalence HIT: stage1={} stage2={} (threshold={})",
                     bestVerifiedCandidate.score(), bestCrossEncoderScore, stage2Threshold);
             return CacheLookupResult.hitWithCrossEncoder(bestVerifiedCandidate, bestCrossEncoderScore);
+        }
+
+        // Check 2 (Answer-Aware Entailment): Does a strong Stage-1 candidate's cached answer already answer the query?
+        boolean answerVerificationActive = crossEncoderService.isAnswerVerificationAvailable()
+                && (crossEncoderConfig == null || crossEncoderConfig.isAnswerEnabled());
+        if (answerVerificationActive) {
+            float answerStage1Threshold = crossEncoderConfig != null
+                    ? crossEncoderConfig.getAnswerStage1Threshold()
+                    : stage1Threshold;
+            float answerThreshold = crossEncoderConfig != null
+                    ? crossEncoderConfig.getAnswerThreshold()
+                    : 0.90f;
+
+            SearchResult bestAnswerCandidate = null;
+            float bestAnswerScore = Float.NEGATIVE_INFINITY;
+            for (SearchResult candidate : evaluatedCandidates) {
+                if (candidate.score() < answerStage1Threshold
+                        || candidate.answer() == null || candidate.answer().isBlank()) {
+                    continue;
+                }
+                float ansScore = crossEncoderService.scoreAnswer(query.trim(), candidate.answer());
+                log.debug("Stage-2 Answer-Entailment scored candidate [{}] (stage1={}, answerScore={})",
+                        candidate.id(), candidate.score(), ansScore);
+                if (ansScore > bestAnswerScore) {
+                    bestAnswerScore = ansScore;
+                    bestAnswerCandidate = candidate;
+                }
+            }
+            if (bestAnswerCandidate != null && bestAnswerScore >= answerThreshold) {
+                log.debug("Stage-2 Answer-Entailment HIT: stage1={} answerScore={} (threshold={})",
+                        bestAnswerCandidate.score(), bestAnswerScore, answerThreshold);
+                return CacheLookupResult.hitWithAnswerEntailment(bestAnswerCandidate, bestAnswerScore);
+            }
         }
 
         log.debug("Stage-2 Cross-Encoder MISS: best stage2={} < threshold={}",

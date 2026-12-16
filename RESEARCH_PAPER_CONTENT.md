@@ -9,7 +9,7 @@
 ## 1. Proposed Paper Titles & Metadata
 
 ### Title Options (IEEE / Springer Style)
-1. **Primary (Recommended):** *SemanticCache-LLM: A Two-Stage In-Process ONNX Verification and Density-Cost Eviction Architecture for Low-Latency LLM Caching*
+1. **Primary (Recommended):** *SemanticCache-LLM: Dual-Stage In-Process ONNX Verification (Query-Equivalence + Answer-Entailment) and Density-Cost Eviction for Low-Latency LLM Caching*
 2. **Alternative (Systems Focus):** *Eliminating Python Serialization Overhead in Semantic LLM Caching via In-Process JVM Cross-Encoding and K-Tail Density-Cost Eviction*
 
 ### Keywords
@@ -69,9 +69,10 @@
 1. **Stage 1 — Fast Bi-Encoder Retrieval:**
    - Incoming query $q$ is embedded into $\mathbf{v}_q \in \mathbb{R}^{768}$.
    - Qdrant HNSW index retrieves Top-$K$ ($K=3$) candidates with cosine similarity $\text{sim}(\mathbf{v}_q, \mathbf{v}_c) \ge \tau_1$ (default $\tau_1 = 0.80$ in backend; swept $0.65\text{–}0.95$ in benchmarks).
-2. **Stage 2 — In-Process ONNX Cross-Encoder Verification:**
+2. **Stage 2 — In-Process ONNX Dual-Verification (Query-Equivalence + Answer-Entailment):**
    - Universal HuggingFace `tokenizer.json` tokenization via DJL `HuggingFaceTokenizer` (supporting RoBERTa BPE, BGE, DeBERTa, and BERT, with pure-Java `WordPieceTokenizer` fallback).
-   - `OnnxCrossEncoderService` (`com.microsoft.onnxruntime:onnxruntime:1.20.0`) runs INT8-quantized `cross-encoder/quora-distilroberta-base` (`82.6 MB`) natively in C++/JNI inside the JVM, supporting both 1-logit sigmoid and 2-logit softmax outputs plus bidirectional symmetric scoring: $S_{\text{sym}}(q, c) = \frac{1}{2}\big(S(q, c) + S(c, q)\big) \ge \tau_2$ (default $\tau_2 = 0.85$).
+   - **Check 2a (Symmetric Query-Equivalence):** `OnnxCrossEncoderService` (`com.microsoft.onnxruntime:onnxruntime:1.20.0`) runs INT8-quantized `cross-encoder/quora-distilroberta-base` (`82.6 MB`) natively inside the JVM with bidirectional symmetric scoring: $S_{\text{sym}}(q, c) = \frac{1}{2}\big(S(q, c) + S(c, q)\big) \ge \tau_2$ ($\tau_2 = 0.85$).
+   - **Check 2b (Asymmetric Answer-Entailment Fallback):** When Check 2a misses on a strong Stage-1 candidate ($\ge 0.75$) whose cached response $a$ already answers the new query $q$ (e.g., *"which animal eats bamboo a lot"* $\rightarrow$ *"what does giant panda eat"*), an INT8-quantized `cross-encoder/ms-marco-MiniLM-L-6-v2` (`23.0 MB`) evaluates $(q, a)$ asymmetrically ($\tau_{\text{ans}} = 0.90$), returning `ANSWER_ENTAILMENT_VERIFIED` while rejecting non-entailing traps.
 
 ---
 
@@ -187,7 +188,10 @@ Evaluating 2,000 GLUE QQP pairs (`1,000` paraphrases, `1,000` high-lexical-overl
 1. **Task Alignment Beats Model Size:** Asymmetric MS-MARCO (`0.3866` AUC) fails on symmetric query-query hard negatives, whereas the 82M `quora-distilroberta-base` achieves **`0.9738` ROC-AUC** (+0.5872 over MS-MARCO, +0.0678 over the 278M `bge-reranker-base`).
 2. **19× False-Positive Reduction:** At Stage-1 $\tau_1 = 0.75$ and Stage-2 $\tau_2 = 0.85$, `quora-distilroberta-base` cuts hard-negative FPR from **77.40%** (Stage-1 alone) and **75.20%** (MS-MARCO) down to **4.00%** with **94.83% precision** and **0.8275 F1**.
 3. **Bidirectional Symmetry Helps General Rerankers:** Averaging $(q, c)$ and $(c, q)$ improves `bge-reranker-base` ROC-AUC from `0.8869` to `0.9060` (+0.0191) and lifts `quora-distilroberta-base` to `0.9738`.
-4. **Contrastive Stress Tests (`quora-distilroberta-base`, symmetric):** Rejects *"How do I reset my password?"* vs. *"What is a good password strength?"* (`0.0002`), *"How to sort a list in Python?"* vs. *"How to reverse a list in Python?"* (`0.0032`, whereas MS-MARCO falsely scored `0.6811`–`0.8083`), and *"Explain Docker vs Kubernetes"* vs. *"How do I install Docker on Ubuntu?"* (`0.0003`), while accepting true paraphrases at `0.9935` and `0.9710`.
+5. **Answer-Aware Dual-Verification (`eval_answer_entailment.py`, [answer_entailment_eval.json](file:///c:/Users/vadan/Documents/Playgrounds/Semantic-Caching-Engine/benchmarks/results/answer_entailment_eval.json)):** On 10 asymmetric entailment vs. trap scenarios where Query A $\neq$ Query B:
+   - Query-Equivalence (`quora-distilroberta-base`) alone scores `0.7200` ROC-AUC (assigning `0.0003` to *"which animal eats bamboo a lot"* $\rightarrow$ *"what does giant panda eat"*).
+   - Answer-Entailment (`ms-marco-MiniLM-L-6-v2` on `(new_query, cached_answer)`) achieves **`1.0000` ROC-AUC** (`0.9972` on *"what does giant panda eat"*, `0.9999` on *"how much bamboo do giant panda eat daily?"*, `0.9982` on *"What is Kubernetes used for?"*, `0.9997` on *"What currency is used in Japan?"*) while rejecting non-entailing traps (`0.0000`–`0.2658`).
+   - Crucially, this explains why **asymmetric MS-MARCO** fails on symmetric Query–Query equivalence (`0.3866` AUC) yet excels when paired with **symmetric QQP** for asymmetric Query–Answer entailment (`1.0000` AUC).
 
 #### F. Available Publication Figures (`benchmarks/results/figures/`)
 - `fig1_eviction_hit_rate.png` — Eviction hit rate & token savings across capacities.
@@ -215,9 +219,28 @@ To move this paper from **Borderline (5.5/10)** to **Strong Accept (7.5–8.0/10
 - [x] **Iteration 4 (MEDIUM): Align Documentation & Narrow Paper Claims**
   - Updated [README.md](file:///c:/Users/vadan/Documents/Playgrounds/Semantic-Caching-Engine/README.md) to match the Java 21 / Spring Boot 4 / Qdrant / ONNX / React implementation and `0.75` / `0.85` thresholds.
   - Paper claims in `RESEARCH_PAPER_CONTENT.md` are strictly scoped to implemented & benchmarked components (unimplemented poisoning/multi-turn defenses reserved for Future Work).
-- [x] **Iteration 5 (MEDIUM): Add Related-Work Baselines & Statistical Rigor**
-  - Added architectural comparison table (**GPTCache**, **SCALM**, **MeanCache**, **SemanticCache-LLM**) in Section II of `RESEARCH_PAPER_CONTENT.md`.
-  - Added `benchmarks/eval_multiseed.py` and `benchmarks/results/multiseed_stats.csv` reporting 5-seed Mean ± Std and 95% confidence intervals across both stationary and topic-drifting workloads.
+- [x] **Iteration 6 (BONUS — Answer-Aware Dual-Verification):**
+  - Added secondary INT8 ONNX Answer-Entailment verifier (`ms-marco-MiniLM-L-6-v2`, `23.0 MB`) in `OnnxCrossEncoderService.java`, `DefaultCacheDecisionService.java`, `CacheLookupResult.java`, and `CacheService.java` (`ANSWER_ENTAILMENT_VERIFIED`).
+  - Added `benchmarks/eval_answer_entailment.py` (`1.0000` ROC-AUC on asymmetric entailment vs. traps) and verified end-to-end in `OnnxCrossEncoderServiceTest.java`.
+
+---
+
+## 7. Team Reproducibility & Quickstart for Paper Writing
+
+1. **Generate Local ONNX Models (excluded from Git via `.gitignore` due to >50 MB GitHub limit):**
+   ```powershell
+   cd benchmarks
+   uv run --python 3.12 --with onnx --with onnxscript python export_onnx.py --model cross-encoder/quora-distilroberta-base --prefix cross-encoder
+   uv run --python 3.12 --with onnx --with onnxscript python export_onnx.py --model cross-encoder/ms-marco-MiniLM-L-6-v2 --prefix answer-verifier
+   ```
+2. **Re-run Any Paper Benchmark (`benchmarks/`):**
+   - `eval_two_stage.py` → [two_stage_metrics.json](file:///c:/Users/vadan/Documents/Playgrounds/Semantic-Caching-Engine/benchmarks/results/two_stage_metrics.json), [two_stage_sweep.csv](file:///c:/Users/vadan/Documents/Playgrounds/Semantic-Caching-Engine/benchmarks/results/two_stage_sweep.csv)
+   - `eval_answer_entailment.py` → [answer_entailment_eval.json](file:///c:/Users/vadan/Documents/Playgrounds/Semantic-Caching-Engine/benchmarks/results/answer_entailment_eval.json)
+   - `evaluate_cache.py` → [eviction_benchmark.csv](file:///c:/Users/vadan/Documents/Playgrounds/Semantic-Caching-Engine/benchmarks/results/eviction_benchmark.csv), [eviction_drift_benchmark.csv](file:///c:/Users/vadan/Documents/Playgrounds/Semantic-Caching-Engine/benchmarks/results/eviction_drift_benchmark.csv), [eviction_ablation.csv](file:///c:/Users/vadan/Documents/Playgrounds/Semantic-Caching-Engine/benchmarks/results/eviction_ablation.csv)
+   - `eval_multiseed.py` → [multiseed_stats.csv](file:///c:/Users/vadan/Documents/Playgrounds/Semantic-Caching-Engine/benchmarks/results/multiseed_stats.csv)
+   - `generate_artifacts.py` → `benchmarks/results/figures/*.png` + [tables.tex](file:///c:/Users/vadan/Documents/Playgrounds/Semantic-Caching-Engine/benchmarks/results/tables.tex)
+3. **Run Backend + Frontend Locally:**
+   - Set `GOOGLE_API_KEY` (or `GEMINI_API_KEY`), `GROQ_API_KEY`, and a 256-bit Base64 `JWT_SECRET` in `.env`, then run `.\start-backend.ps1` and `cd frontend && npm run dev`.
 
 ---
 

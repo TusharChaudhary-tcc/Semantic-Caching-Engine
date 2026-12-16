@@ -38,7 +38,7 @@ Traditional caches (like Redis) only remember **exact word-for-word matches**. I
 - **The Problem Before:** Simple vector matching sometimes gets tricked by shared words. For example, *"How do I reset my password?"* and *"What is a good password strength?"* both talk about passwords, so a basic cache might wrongly give the password-strength answer to someone locked out of their account!
 - **What It Does Now:**
   - **Stage 1 (Fast Filter):** Grabs the Top-3 closest matches from Qdrant in milliseconds.
-  - **Stage 2 (Deep Intent Check):** An in-process AI **Cross-Encoder** (`quora-distilroberta-base` INT8 ONNX running directly inside Java via ONNX Runtime + HuggingFace Tokenizers) reads the new question and the cached question *side by side* (symmetrically) to verify they actually mean the same thing before returning a cached answer.
+  - **Stage 2 (Deep Intent + Answer-Entailment Check):** Two in-process AI **Cross-Encoders** running inside Java via ONNX Runtime + HuggingFace Tokenizers: first `quora-distilroberta-base` verifies whether two questions share the exact same intent (`0.9738` ROC-AUC), and if they differ, `ms-marco-MiniLM-L-6-v2` checks whether the *cached answer itself* already answers the new question (`ANSWER_ENTAILMENT_VERIFIED`, `1.0000` ROC-AUC on asymmetric QA entailment).
   - **Result:** False matches are rejected and sent to the AI for a proper answer; true paraphrases are served instantly.
 
 ### 2. Smart Memory Management (Novel Semantic Density & Cost-Weighted Eviction)
