@@ -70,6 +70,7 @@ const NAV_MODAL_DATA = {
 };
 
 export default function HomePage({
+  onStrikeStart,
   onLaunchConsole,
   onOpenAuth,
   user,
@@ -214,29 +215,27 @@ export default function HomePage({
       }
       trailParticlesRef.current = alive.slice(-220);
 
-      // 5. Trigger Final Strike when star hits top (>= 0.88)
+      // 5. Trigger Final Strike when star hits top (>= 0.88) — zero-void instant crossfade
       if (p >= 0.88 && !strikeTriggeredRef.current) {
         strikeTriggeredRef.current = true;
         setStriking(true);
-        // Burst of strike sparks along top-center
-        for (let i = 0; i < 42; i++) {
-          const angle = (Math.PI * 2 * i) / 42;
-          const speed = 2.5 + Math.random() * 6.5;
+        onStrikeStart?.();
+        for (let i = 0; i < 32; i++) {
+          const angle = (Math.PI * 2 * i) / 32;
+          const speed = 2.0 + Math.random() * 5.0;
           trailParticlesRef.current.push({
             x: starX,
             y: Math.max(16, starY),
             vx: Math.cos(angle) * speed,
-            vy: Math.sin(angle) * speed * 0.55 + 1.2,
-            size: 2.2 + Math.random() * 2.5,
+            vy: Math.sin(angle) * speed * 0.55 + 1.0,
+            size: 1.8 + Math.random() * 2.0,
             life: 1.0,
-            decay: 0.018 + Math.random() * 0.012,
+            decay: 0.024 + Math.random() * 0.015,
           });
         }
+        setExiting(true);
         setTimeout(() => {
-          setExiting(true);
-          setTimeout(() => {
-            onLaunchConsole?.();
-          }, 560);
+          onLaunchConsole?.();
         }, 380);
       }
 
@@ -249,7 +248,7 @@ export default function HomePage({
       cancelAnimationFrame(rafId);
       window.removeEventListener("resize", resize);
     };
-  }, [onLaunchConsole]);
+  }, [onLaunchConsole, onStrikeStart]);
 
   // Wheel / touch / keyboard scroll drives the Gemini star upward
   useEffect(() => {

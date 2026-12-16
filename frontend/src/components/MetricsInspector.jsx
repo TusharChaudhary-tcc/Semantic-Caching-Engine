@@ -17,8 +17,8 @@ export default function MetricsInspector({ metrics, queryHistory, lastResponse }
   // Build SVG polyline points for recent query latencies
   const recentLatencies = queryHistory.slice(-14);
   const maxLatency = Math.max(100, ...recentLatencies.map((q) => q.latencyMs || 0));
-  const chartW = 260;
-  const chartH = 74;
+  const chartW = 320;
+  const chartH = 92;
 
   const points = recentLatencies.map((item, idx) => {
     const x =
