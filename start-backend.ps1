@@ -41,4 +41,11 @@ if ($qdrantUp) {
 
 Write-Host "Starting Spring Boot backend on http://localhost:8080 ..." -ForegroundColor Cyan
 Set-Location (Join-Path $PSScriptRoot "backend")
-.\mvnw.cmd spring-boot:run
+$cachedMvn = Get-ChildItem "$env:USERPROFILE\.m2\wrapper\dists" -Recurse -Filter "mvn.cmd" -ErrorAction SilentlyContinue |
+    Sort-Object FullName -Descending | Select-Object -First 1 -ExpandProperty FullName
+if ($cachedMvn) {
+    $env:MAVEN_OPTS = "-Djava.net.preferIPv4Stack=true"
+    & $cachedMvn spring-boot:run
+} else {
+    .\mvnw.cmd spring-boot:run
+}

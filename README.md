@@ -20,9 +20,9 @@ The request travels through the following pipeline:
 2. The backend converts the text query into a vector representation.
 3. The vector database retrieves semantically similar cached queries.
 4. The mathematical engine compares the query vectors and applies the similarity threshold.
-5. Candidates with a similarity score of at least **95%** are considered fair matches.
-6. A cross-encoder performs a second, deeper verification on the best candidate.
-7. A verified match returns the cached answer. Otherwise, the query is sent for fresh LLM processing.
+5. Candidates with a Stage-1 cosine similarity score of at least **75%** (`0.75`) are forwarded to Stage-2.
+6. An in-process ONNX Cross-Encoder (`cross-encoder/quora-distilroberta-base`, INT8 quantized) performs bidirectional symmetric verification (`>= 0.85`).
+7. A verified match returns the cached answer in milliseconds (and concurrent identical requests are coalesced via `CompletableFuture`). Otherwise, the query is sent to Gemini or Groq for fresh LLM processing.
 
 ```mermaid
 flowchart LR
@@ -54,15 +54,15 @@ The top candidate is passed to a lightweight pretrained cross-encoder. It proces
 
 | Layer | Technology or responsibility |
 | --- | --- |
-| Frontend | Dashboard for submitting user queries and displaying cached or generated answers |
-| Backend | Python service coordinating query processing and cache decisions |
-| Text embedding | Transformer-based bi-encoder from `sentence-transformers` |
-| Vector storage | Vector database for storing query embeddings and cached responses |
-| Similarity engine | Mathematical vector comparison with a 95% match threshold |
-| Verification | Lightweight pretrained cross-encoder for pairwise relevance scoring |
-| LLM layer | Fresh answer generation when no verified cache match exists |
-| Dataset | `Knowledge/chatbot_arena_dataset.csv` for experimentation and evaluation |
-| Model runtime | PyTorch and Transformer model tooling |
+| Frontend | React 19 + Vite dashboard (`SkyIntro.jsx`) for submitting queries and inspecting live cache diagnostics |
+| Backend | Java 21 + Spring Boot `4.1.2` API gateway with JWT rotation & `CompletableFuture` request coalescing |
+| Text embedding | Google Gemini `gemini-embedding-001` (768-dim) / `all-MiniLM-L6-v2` (benchmarking) |
+| Vector storage | Qdrant Vector DB (gRPC HNSW) with `InMemoryVectorRepository` zero-Docker fallback |
+| Similarity & Eviction | Stage-1 cosine gate (`0.75`) + Novel Semantic Density & Cost-Weighted K-Tail (`K=100`) eviction |
+| Verification | In-process ONNX Runtime (`cross-encoder/quora-distilroberta-base`, INT8) + DJL `HuggingFaceTokenizer` |
+| LLM layer | Multi-provider routing: Google Gemini (`gemini-3.8-flash`) & Groq Cloud (`openai/gpt-oss-20b` / `llama-3.3-70b`) |
+| Dataset | `Knowledge/chatbot_arena_dataset.csv` & `benchmarks/data/qqp_intent_eval.csv` |
+| Benchmarks | Python 3.12 (`uv`), FAISS, PyTorch, ONNX Runtime, Matplotlib/Seaborn |
 
 ## 📁 Knowledge Assets
 

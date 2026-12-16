@@ -1,50 +1,100 @@
 % Auto-generated LaTeX tables for SemanticCache-LLM Research Paper
 
-% Table 1: Eviction Policy Comparison
+% Table 1: Eviction Policy Comparison (Stationary)
 
 \begin{tabular}{rlrrrrrrrrr}
 \toprule
 capacity & policy & total_queries & cache_hits & hit_rate_pct & tokens_saved & total_tokens & token_savings_pct & cost_saved_usd & avg_latency_saved_ms & sim_runtime_sec \\
 \midrule
-500 & exact & 50000 & 5828 & 11.66 & 1119153 & 9226735 & 12.13 & 0.34 & 383.70 & 0.16 \\
-500 & lru & 50000 & 6063 & 12.13 & 1170482 & 9226735 & 12.69 & 0.35 & 399.70 & 69.54 \\
-500 & lfu & 50000 & 9756 & 19.51 & 1808816 & 9226735 & 19.60 & 0.54 & 607.00 & 18.35 \\
-500 & semantic_density & 50000 & 7026 & 14.05 & 1578980 & 9226735 & 17.11 & 0.47 & 529.10 & 19.97 \\
-1000 & exact & 50000 & 8325 & 16.65 & 1552249 & 9226735 & 16.82 & 0.47 & 527.20 & 0.18 \\
-1000 & lru & 50000 & 8737 & 17.47 & 1641506 & 9226735 & 17.79 & 0.49 & 555.60 & 16.23 \\
-1000 & lfu & 50000 & 12179 & 24.36 & 2227317 & 9226735 & 24.14 & 0.67 & 747.90 & 33.84 \\
-1000 & semantic_density & 50000 & 9491 & 18.98 & 1942841 & 9226735 & 21.06 & 0.58 & 649.50 & 19.83 \\
-5000 & exact & 50000 & 17142 & 34.28 & 3072547 & 9226735 & 33.30 & 0.92 & 1036.50 & 0.25 \\
-5000 & lru & 50000 & 18352 & 36.70 & 3340277 & 9226735 & 36.20 & 1.00 & 1123.00 & 4835.31 \\
-5000 & lfu & 50000 & 20030 & 40.06 & 3675340 & 9226735 & 39.83 & 1.10 & 1233.60 & 176.27 \\
-5000 & semantic_density & 50000 & 18615 & 37.23 & 3462917 & 9226735 & 37.53 & 1.04 & 1160.50 & 89.15 \\
-10000 & exact & 50000 & 22480 & 44.96 & 4073341 & 9226735 & 44.15 & 1.22 & 1371.90 & 0.15 \\
-10000 & lru & 50000 & 23927 & 47.85 & 4395926 & 9226735 & 47.64 & 1.32 & 1475.00 & 134.73 \\
-10000 & lfu & 50000 & 24529 & 49.06 & 4508371 & 9226735 & 48.86 & 1.35 & 1512.60 & 166.36 \\
-10000 & semantic_density & 50000 & 24016 & 48.03 & 4443145 & 9226735 & 48.16 & 1.33 & 1489.70 & 104.01 \\
+500 & exact & 50000 & 5828 & 11.66 & 1119153 & 9226735 & 12.13 & 0.34 & 383.70 & 0.21 \\
+500 & lru & 50000 & 6063 & 12.13 & 1170482 & 9226735 & 12.69 & 0.35 & 399.70 & 21.24 \\
+500 & lfu & 50000 & 9756 & 19.51 & 1808816 & 9226735 & 19.60 & 0.54 & 607.00 & 28.59 \\
+500 & lfu_da & 50000 & 8435 & 16.87 & 1586279 & 9226735 & 17.19 & 0.48 & 533.80 & 25.39 \\
+500 & gdsf & 50000 & 7001 & 14.00 & 1510330 & 9226735 & 16.37 & 0.45 & 506.00 & 20.62 \\
+500 & semantic_density & 50000 & 7026 & 14.05 & 1578980 & 9226735 & 17.11 & 0.47 & 529.10 & 5.62 \\
+1000 & exact & 50000 & 8325 & 16.65 & 1552249 & 9226735 & 16.82 & 0.47 & 527.20 & 0.07 \\
+1000 & lru & 50000 & 8737 & 17.47 & 1641506 & 9226735 & 17.79 & 0.49 & 555.60 & 3.55 \\
+1000 & lfu & 50000 & 12179 & 24.36 & 2227317 & 9226735 & 24.14 & 0.67 & 747.90 & 7.88 \\
+1000 & lfu_da & 50000 & 10383 & 20.77 & 1918905 & 9226735 & 20.80 & 0.58 & 645.50 & 4.57 \\
+1000 & gdsf & 50000 & 9623 & 19.25 & 1935857 & 9226735 & 20.98 & 0.58 & 648.20 & 8.63 \\
+1000 & semantic_density & 50000 & 9491 & 18.98 & 1942841 & 9226735 & 21.06 & 0.58 & 649.50 & 26.99 \\
+5000 & exact & 50000 & 17142 & 34.28 & 3072547 & 9226735 & 33.30 & 0.92 & 1036.50 & 0.11 \\
+5000 & lru & 50000 & 18352 & 36.70 & 3340277 & 9226735 & 36.20 & 1.00 & 1123.00 & 20.76 \\
+5000 & lfu & 50000 & 20030 & 40.06 & 3675340 & 9226735 & 39.83 & 1.10 & 1233.60 & 73.51 \\
+5000 & lfu_da & 50000 & 18836 & 37.67 & 3424839 & 9226735 & 37.12 & 1.03 & 1150.90 & 158.53 \\
+5000 & gdsf & 50000 & 18688 & 37.38 & 3478136 & 9226735 & 37.70 & 1.04 & 1166.10 & 166.53 \\
+5000 & semantic_density & 50000 & 18615 & 37.23 & 3462917 & 9226735 & 37.53 & 1.04 & 1160.50 & 154.14 \\
+10000 & exact & 50000 & 22480 & 44.96 & 4073341 & 9226735 & 44.15 & 1.22 & 1371.90 & 0.14 \\
+10000 & lru & 50000 & 23927 & 47.85 & 4395926 & 9226735 & 47.64 & 1.32 & 1475.00 & 162.37 \\
+10000 & lfu & 50000 & 24529 & 49.06 & 4508371 & 9226735 & 48.86 & 1.35 & 1512.60 & 64.73 \\
+10000 & lfu_da & 50000 & 24082 & 48.16 & 4424785 & 9226735 & 47.96 & 1.33 & 1484.60 & 124.42 \\
+10000 & gdsf & 50000 & 24027 & 48.05 & 4446349 & 9226735 & 48.19 & 1.33 & 1490.70 & 68.66 \\
+10000 & semantic_density & 50000 & 24016 & 48.03 & 4443145 & 9226735 & 48.16 & 1.33 & 1489.70 & 34.04 \\
 \bottomrule
 \end{tabular}
 
 
 % Table 2: Two-Stage Intent Verification Sweep
 
-\begin{tabular}{lrrrrrrr}
+\begin{tabular}{lllrrrrrrr}
 \toprule
-pipeline & stage1_threshold & stage2_threshold & accuracy & precision & recall & f1 & fpr \\
+pipeline & model & symmetry & stage1_threshold & stage2_threshold & accuracy & precision & recall & f1 & fpr \\
 \midrule
-Stage-1 Bi-Encoder & 0.6500 & NaN & 0.5215 & 0.5113 & 0.9690 & 0.6694 & 0.9260 \\
-Stage-1 Bi-Encoder & 0.7000 & NaN & 0.5370 & 0.5204 & 0.9420 & 0.6705 & 0.8680 \\
-Stage-1 Bi-Encoder & 0.7500 & NaN & 0.5560 & 0.5337 & 0.8860 & 0.6662 & 0.7740 \\
-Stage-1 Bi-Encoder & 0.8000 & NaN & 0.5535 & 0.5372 & 0.7730 & 0.6339 & 0.6660 \\
-Stage-1 Bi-Encoder & 0.8500 & NaN & 0.5635 & 0.5573 & 0.6180 & 0.5861 & 0.4910 \\
-Stage-1 Bi-Encoder & 0.9000 & NaN & 0.5570 & 0.5748 & 0.4380 & 0.4972 & 0.3240 \\
-Stage-1 Bi-Encoder & 0.9500 & NaN & 0.5295 & 0.5836 & 0.2060 & 0.3045 & 0.1470 \\
-Two-Stage (Bi+Cross) & 0.7500 & 0.2000 & 0.5385 & 0.5238 & 0.8490 & 0.6478 & 0.7720 \\
-Two-Stage (Bi+Cross) & 0.7500 & 0.3500 & 0.5300 & 0.5187 & 0.8320 & 0.6390 & 0.7720 \\
-Two-Stage (Bi+Cross) & 0.7500 & 0.5000 & 0.5205 & 0.5130 & 0.8120 & 0.6287 & 0.7710 \\
-Two-Stage (Bi+Cross) & 0.7500 & 0.6500 & 0.5060 & 0.5039 & 0.7810 & 0.6125 & 0.7690 \\
-Two-Stage (Bi+Cross) & 0.7500 & 0.7500 & 0.4905 & 0.4937 & 0.7440 & 0.5935 & 0.7630 \\
-Two-Stage (Bi+Cross) & 0.7500 & 0.8500 & 0.4715 & 0.4803 & 0.6960 & 0.5684 & 0.7530 \\
+Stage-1 Bi-Encoder & all-MiniLM-L6-v2 & NaN & 0.6500 & NaN & 0.5215 & 0.5113 & 0.9690 & 0.6694 & 0.9260 \\
+Stage-1 Bi-Encoder & all-MiniLM-L6-v2 & NaN & 0.7000 & NaN & 0.5370 & 0.5204 & 0.9420 & 0.6705 & 0.8680 \\
+Stage-1 Bi-Encoder & all-MiniLM-L6-v2 & NaN & 0.7500 & NaN & 0.5560 & 0.5337 & 0.8860 & 0.6662 & 0.7740 \\
+Stage-1 Bi-Encoder & all-MiniLM-L6-v2 & NaN & 0.8000 & NaN & 0.5535 & 0.5372 & 0.7730 & 0.6339 & 0.6660 \\
+Stage-1 Bi-Encoder & all-MiniLM-L6-v2 & NaN & 0.8500 & NaN & 0.5635 & 0.5573 & 0.6180 & 0.5861 & 0.4910 \\
+Stage-1 Bi-Encoder & all-MiniLM-L6-v2 & NaN & 0.9000 & NaN & 0.5570 & 0.5748 & 0.4380 & 0.4972 & 0.3240 \\
+Stage-1 Bi-Encoder & all-MiniLM-L6-v2 & NaN & 0.9500 & NaN & 0.5295 & 0.5836 & 0.2060 & 0.3045 & 0.1470 \\
+Two-Stage (ms-marco-MiniLM-L-6-v2) & ms-marco-MiniLM-L-6-v2 & single & 0.7500 & 0.2000 & 0.5385 & 0.5238 & 0.8490 & 0.6478 & 0.7720 \\
+Two-Stage (ms-marco-MiniLM-L-6-v2) & ms-marco-MiniLM-L-6-v2 & single & 0.7500 & 0.3500 & 0.5300 & 0.5187 & 0.8320 & 0.6390 & 0.7720 \\
+Two-Stage (ms-marco-MiniLM-L-6-v2) & ms-marco-MiniLM-L-6-v2 & single & 0.7500 & 0.5000 & 0.5205 & 0.5130 & 0.8120 & 0.6287 & 0.7710 \\
+Two-Stage (ms-marco-MiniLM-L-6-v2) & ms-marco-MiniLM-L-6-v2 & single & 0.7500 & 0.6500 & 0.5060 & 0.5039 & 0.7810 & 0.6125 & 0.7690 \\
+Two-Stage (ms-marco-MiniLM-L-6-v2) & ms-marco-MiniLM-L-6-v2 & single & 0.7500 & 0.7500 & 0.4905 & 0.4937 & 0.7440 & 0.5935 & 0.7630 \\
+Two-Stage (ms-marco-MiniLM-L-6-v2) & ms-marco-MiniLM-L-6-v2 & single & 0.7500 & 0.8500 & 0.4715 & 0.4803 & 0.6960 & 0.5684 & 0.7530 \\
+Two-Stage (ms-marco-MiniLM-L-6-v2) & ms-marco-MiniLM-L-6-v2 & symmetric & 0.7500 & 0.2000 & 0.5465 & 0.5284 & 0.8650 & 0.6560 & 0.7720 \\
+Two-Stage (ms-marco-MiniLM-L-6-v2) & ms-marco-MiniLM-L-6-v2 & symmetric & 0.7500 & 0.3500 & 0.5375 & 0.5232 & 0.8470 & 0.6468 & 0.7720 \\
+Two-Stage (ms-marco-MiniLM-L-6-v2) & ms-marco-MiniLM-L-6-v2 & symmetric & 0.7500 & 0.5000 & 0.5225 & 0.5142 & 0.8170 & 0.6311 & 0.7720 \\
+Two-Stage (ms-marco-MiniLM-L-6-v2) & ms-marco-MiniLM-L-6-v2 & symmetric & 0.7500 & 0.6500 & 0.5080 & 0.5052 & 0.7830 & 0.6141 & 0.7670 \\
+Two-Stage (ms-marco-MiniLM-L-6-v2) & ms-marco-MiniLM-L-6-v2 & symmetric & 0.7500 & 0.7500 & 0.4885 & 0.4924 & 0.7420 & 0.5919 & 0.7650 \\
+Two-Stage (ms-marco-MiniLM-L-6-v2) & ms-marco-MiniLM-L-6-v2 & symmetric & 0.7500 & 0.8500 & 0.4670 & 0.4771 & 0.6860 & 0.5628 & 0.7520 \\
+Two-Stage (quora-distilroberta-base) & quora-distilroberta-base & single & 0.7500 & 0.2000 & 0.8760 & 0.9302 & 0.8130 & 0.8677 & 0.0610 \\
+Two-Stage (quora-distilroberta-base) & quora-distilroberta-base & single & 0.7500 & 0.3500 & 0.8735 & 0.9348 & 0.8030 & 0.8639 & 0.0560 \\
+Two-Stage (quora-distilroberta-base) & quora-distilroberta-base & single & 0.7500 & 0.5000 & 0.8700 & 0.9384 & 0.7920 & 0.8590 & 0.0520 \\
+Two-Stage (quora-distilroberta-base) & quora-distilroberta-base & single & 0.7500 & 0.6500 & 0.8645 & 0.9397 & 0.7790 & 0.8518 & 0.0500 \\
+Two-Stage (quora-distilroberta-base) & quora-distilroberta-base & single & 0.7500 & 0.7500 & 0.8590 & 0.9443 & 0.7630 & 0.8440 & 0.0450 \\
+Two-Stage (quora-distilroberta-base) & quora-distilroberta-base & single & 0.7500 & 0.8500 & 0.8465 & 0.9471 & 0.7340 & 0.8270 & 0.0410 \\
+Two-Stage (quora-distilroberta-base) & quora-distilroberta-base & symmetric & 0.7500 & 0.2000 & 0.8795 & 0.9298 & 0.8210 & 0.8720 & 0.0620 \\
+Two-Stage (quora-distilroberta-base) & quora-distilroberta-base & symmetric & 0.7500 & 0.3500 & 0.8730 & 0.9307 & 0.8060 & 0.8639 & 0.0600 \\
+Two-Stage (quora-distilroberta-base) & quora-distilroberta-base & symmetric & 0.7500 & 0.5000 & 0.8710 & 0.9385 & 0.7940 & 0.8602 & 0.0520 \\
+Two-Stage (quora-distilroberta-base) & quora-distilroberta-base & symmetric & 0.7500 & 0.6500 & 0.8650 & 0.9451 & 0.7750 & 0.8516 & 0.0450 \\
+Two-Stage (quora-distilroberta-base) & quora-distilroberta-base & symmetric & 0.7500 & 0.7500 & 0.8595 & 0.9455 & 0.7630 & 0.8445 & 0.0440 \\
+Two-Stage (quora-distilroberta-base) & quora-distilroberta-base & symmetric & 0.7500 & 0.8500 & 0.8470 & 0.9483 & 0.7340 & 0.8275 & 0.0400 \\
+Two-Stage (stsb-roberta-base) & stsb-roberta-base & single & 0.7500 & 0.2000 & 0.5560 & 0.5337 & 0.8860 & 0.6662 & 0.7740 \\
+Two-Stage (stsb-roberta-base) & stsb-roberta-base & single & 0.7500 & 0.3500 & 0.5760 & 0.5469 & 0.8860 & 0.6763 & 0.7340 \\
+Two-Stage (stsb-roberta-base) & stsb-roberta-base & single & 0.7500 & 0.5000 & 0.6545 & 0.6090 & 0.8630 & 0.7141 & 0.5540 \\
+Two-Stage (stsb-roberta-base) & stsb-roberta-base & single & 0.7500 & 0.6500 & 0.7320 & 0.7306 & 0.7350 & 0.7328 & 0.2710 \\
+Two-Stage (stsb-roberta-base) & stsb-roberta-base & single & 0.7500 & 0.7500 & 0.7015 & 0.7600 & 0.5890 & 0.6637 & 0.1860 \\
+Two-Stage (stsb-roberta-base) & stsb-roberta-base & single & 0.7500 & 0.8500 & 0.6450 & 0.7984 & 0.3880 & 0.5222 & 0.0980 \\
+Two-Stage (stsb-roberta-base) & stsb-roberta-base & symmetric & 0.7500 & 0.2000 & 0.5560 & 0.5337 & 0.8860 & 0.6662 & 0.7740 \\
+Two-Stage (stsb-roberta-base) & stsb-roberta-base & symmetric & 0.7500 & 0.3500 & 0.5760 & 0.5469 & 0.8860 & 0.6763 & 0.7340 \\
+Two-Stage (stsb-roberta-base) & stsb-roberta-base & symmetric & 0.7500 & 0.5000 & 0.6510 & 0.6065 & 0.8600 & 0.7113 & 0.5580 \\
+Two-Stage (stsb-roberta-base) & stsb-roberta-base & symmetric & 0.7500 & 0.6500 & 0.7350 & 0.7318 & 0.7420 & 0.7368 & 0.2720 \\
+Two-Stage (stsb-roberta-base) & stsb-roberta-base & symmetric & 0.7500 & 0.7500 & 0.7025 & 0.7613 & 0.5900 & 0.6648 & 0.1850 \\
+Two-Stage (stsb-roberta-base) & stsb-roberta-base & symmetric & 0.7500 & 0.8500 & 0.6455 & 0.7988 & 0.3890 & 0.5232 & 0.0980 \\
+Two-Stage (bge-reranker-base) & bge-reranker-base & single & 0.7500 & 0.2000 & 0.7360 & 0.6879 & 0.8640 & 0.7660 & 0.3920 \\
+Two-Stage (bge-reranker-base) & bge-reranker-base & single & 0.7500 & 0.3500 & 0.7665 & 0.7260 & 0.8560 & 0.7857 & 0.3230 \\
+Two-Stage (bge-reranker-base) & bge-reranker-base & single & 0.7500 & 0.5000 & 0.7880 & 0.7590 & 0.8440 & 0.7992 & 0.2680 \\
+Two-Stage (bge-reranker-base) & bge-reranker-base & single & 0.7500 & 0.6500 & 0.8080 & 0.7945 & 0.8310 & 0.8123 & 0.2150 \\
+Two-Stage (bge-reranker-base) & bge-reranker-base & single & 0.7500 & 0.7500 & 0.8095 & 0.8092 & 0.8100 & 0.8096 & 0.1910 \\
+Two-Stage (bge-reranker-base) & bge-reranker-base & single & 0.7500 & 0.8500 & 0.8095 & 0.8214 & 0.7910 & 0.8059 & 0.1720 \\
+Two-Stage (bge-reranker-base) & bge-reranker-base & symmetric & 0.7500 & 0.2000 & 0.7345 & 0.6831 & 0.8750 & 0.7672 & 0.4060 \\
+Two-Stage (bge-reranker-base) & bge-reranker-base & symmetric & 0.7500 & 0.3500 & 0.7715 & 0.7261 & 0.8720 & 0.7924 & 0.3290 \\
+Two-Stage (bge-reranker-base) & bge-reranker-base & symmetric & 0.7500 & 0.5000 & 0.7980 & 0.7633 & 0.8640 & 0.8105 & 0.2680 \\
+Two-Stage (bge-reranker-base) & bge-reranker-base & symmetric & 0.7500 & 0.6500 & 0.8150 & 0.7983 & 0.8430 & 0.8200 & 0.2130 \\
+Two-Stage (bge-reranker-base) & bge-reranker-base & symmetric & 0.7500 & 0.7500 & 0.8155 & 0.8164 & 0.8140 & 0.8152 & 0.1830 \\
+Two-Stage (bge-reranker-base) & bge-reranker-base & symmetric & 0.7500 & 0.8500 & 0.8045 & 0.8306 & 0.7650 & 0.7965 & 0.1560 \\
 \bottomrule
 \end{tabular}
 
@@ -74,5 +124,33 @@ K-Tail Small (K=25) & 18.30 & 19.43 & 0.54 \\
 K-Tail Large (K=250) & 19.29 & 22.75 & 0.63 \\
 Cost-Heavy (w=[0.20,0.20,0.20,0.40], K=100) & 18.31 & 20.69 & 0.57 \\
 Density-Heavy (w=[0.20,0.20,0.40,0.20], K=100) & 18.44 & 20.39 & 0.56 \\
+\bottomrule
+\end{tabular}
+
+
+% Table 5: Non-Stationary Topic-Drifting Eviction Comparison
+
+\begin{tabular}{rlrrrrrrrrr}
+\toprule
+capacity & policy & total_queries & cache_hits & hit_rate_pct & tokens_saved & total_tokens & token_savings_pct & cost_saved_usd & avg_latency_saved_ms & sim_runtime_sec \\
+\midrule
+500 & exact & 50000 & 12626 & 25.25 & 2308216 & 9226735 & 25.02 & 0.69 & 776.80 & 0.07 \\
+500 & lru & 50000 & 13400 & 26.80 & 2482853 & 9226735 & 26.91 & 0.74 & 832.90 & 2.37 \\
+500 & lfu & 50000 & 7307 & 14.61 & 1239053 & 9226735 & 13.43 & 0.37 & 416.90 & 4.15 \\
+500 & lfu_da & 50000 & 14315 & 28.63 & 2585728 & 9226735 & 28.02 & 0.78 & 867.90 & 3.13 \\
+500 & gdsf & 50000 & 13864 & 27.73 & 2690387 & 9226735 & 29.16 & 0.81 & 897.90 & 3.18 \\
+500 & semantic_density & 50000 & 13640 & 27.28 & 2602286 & 9226735 & 28.20 & 0.78 & 869.40 & 4.92 \\
+1000 & exact & 50000 & 17095 & 34.19 & 3103534 & 9226735 & 33.64 & 0.93 & 1042.80 & 0.07 \\
+1000 & lru & 50000 & 18203 & 36.41 & 3357421 & 9226735 & 36.39 & 1.01 & 1124.30 & 4.32 \\
+1000 & lfu & 50000 & 9154 & 18.31 & 1580654 & 9226735 & 17.13 & 0.47 & 526.50 & 7.86 \\
+1000 & lfu_da & 50000 & 18540 & 37.08 & 3386662 & 9226735 & 36.70 & 1.02 & 1134.50 & 4.12 \\
+1000 & gdsf & 50000 & 18379 & 36.76 & 3467110 & 9226735 & 37.58 & 1.04 & 1159.80 & 4.20 \\
+1000 & semantic_density & 50000 & 18238 & 36.48 & 3425516 & 9226735 & 37.13 & 1.03 & 1144.70 & 5.68 \\
+5000 & exact & 50000 & 26843 & 53.69 & 4875303 & 9226735 & 52.84 & 1.46 & 1642.00 & 0.07 \\
+5000 & lru & 50000 & 28027 & 56.05 & 5145801 & 9226735 & 55.77 & 1.54 & 1725.90 & 13.42 \\
+5000 & lfu & 50000 & 21393 & 42.79 & 3890579 & 9226735 & 42.17 & 1.17 & 1297.50 & 32.39 \\
+5000 & lfu_da & 50000 & 28005 & 56.01 & 5142325 & 9226735 & 55.73 & 1.54 & 1724.60 & 14.02 \\
+5000 & gdsf & 50000 & 28006 & 56.01 & 5142430 & 9226735 & 55.73 & 1.54 & 1724.60 & 14.65 \\
+5000 & semantic_density & 50000 & 28009 & 56.02 & 5142972 & 9226735 & 55.74 & 1.54 & 1724.90 & 16.69 \\
 \bottomrule
 \end{tabular}

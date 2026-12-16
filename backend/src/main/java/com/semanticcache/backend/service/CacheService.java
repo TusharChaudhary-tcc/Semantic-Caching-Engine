@@ -24,6 +24,9 @@ import java.util.Locale;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionException;
+import java.util.concurrent.ConcurrentHashMap;
 
 @Service
 public class CacheService {
@@ -41,6 +44,7 @@ public class CacheService {
     private final CrossEncoderConfig crossEncoderConfig;
     private final SemanticEvictionManager evictionManager;
     private final LlmRouterService llmRouterService;
+    private final ConcurrentHashMap<String, CompletableFuture<CacheResponse>> inFlightRequests = new ConcurrentHashMap<>();
 
     @Autowired
     public CacheService(
@@ -150,6 +154,58 @@ public class CacheService {
         }
 
         String prompt = request.prompt().trim();
+        String coalesceKey = buildCoalescingKey(prompt, request.provider());
+        CompletableFuture<CacheResponse> ownFuture = new CompletableFuture<>();
+        CompletableFuture<CacheResponse> existing = inFlightRequests.putIfAbsent(coalesceKey, ownFuture);
+
+        if (existing != null) {
+            long waitStartNanos = System.nanoTime();
+            log.debug("Request coalesced onto in-flight leader for key [{}]", coalesceKey);
+            try {
+                CacheResponse leaderResponse = existing.join();
+                long waitedMs = Duration.ofNanos(System.nanoTime() - waitStartNanos).toMillis();
+                return new CacheResponse(
+                        leaderResponse.answer(),
+                        true,
+                        leaderResponse.stage1Similarity(),
+                        leaderResponse.stage2CrossEncoderScore(),
+                        "REQUEST_COALESCED",
+                        waitedMs,
+                        "coalesced"
+                );
+            } catch (CompletionException ex) {
+                Throwable cause = ex.getCause();
+                if (cause instanceof RuntimeException runtimeEx) {
+                    throw runtimeEx;
+                }
+                if (cause instanceof Error err) {
+                    throw err;
+                }
+                throw new IllegalStateException("Coalesced request failed", cause);
+            }
+        }
+
+        try {
+            CacheResponse response = executeProcessPrompt(request, prompt);
+            ownFuture.complete(response);
+            return response;
+        } catch (Throwable t) {
+            ownFuture.completeExceptionally(t);
+            throw t;
+        } finally {
+            inFlightRequests.remove(coalesceKey, ownFuture);
+        }
+    }
+
+    private static String buildCoalescingKey(String prompt, String provider) {
+        String providerKey = (provider == null || provider.isBlank())
+                ? "default"
+                : provider.trim().toLowerCase(Locale.ROOT);
+        String normalizedPrompt = prompt.toLowerCase(Locale.ROOT).replaceAll("\\s+", " ");
+        return providerKey + "::" + normalizedPrompt;
+    }
+
+    private CacheResponse executeProcessPrompt(CacheRequest request, String prompt) {
         SearchFilter anonymousFilter = SearchFilter.publicOnly();
         long startNanos = System.nanoTime();
 

@@ -14,6 +14,7 @@ public class DefaultGeminiClientProvider implements GeminiClientProvider {
 
     private static final Logger log = LoggerFactory.getLogger(DefaultGeminiClientProvider.class);
     public static final String ENV_GOOGLE_API_KEY = "GOOGLE_API_KEY";
+    public static final String ENV_GEMINI_API_KEY = "GEMINI_API_KEY";
 
     private final int timeoutSeconds;
     private final Object lock = new Object();
@@ -59,7 +60,7 @@ public class DefaultGeminiClientProvider implements GeminiClientProvider {
      */
     protected Client createClientInstance(String apiKey, int timeoutSeconds) {
         HttpOptions httpOptions = HttpOptions.builder()
-                // .timeout(timeoutSeconds * 1000)
+                .apiVersion("v1beta")
                 .timeout(Math.multiplyExact(timeoutSeconds, 1000))
                 .build();
 
@@ -74,7 +75,11 @@ public class DefaultGeminiClientProvider implements GeminiClientProvider {
      * Never logs, prints, or exposes the key value.
      */
     protected String resolveApiKey() {
-        return System.getenv(ENV_GOOGLE_API_KEY);
+        String key = System.getenv(ENV_GOOGLE_API_KEY);
+        if (key == null || key.trim().isEmpty()) {
+            key = System.getenv(ENV_GEMINI_API_KEY);
+        }
+        return key;
     }
 
     @PreDestroy
