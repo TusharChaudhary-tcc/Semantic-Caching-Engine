@@ -41,6 +41,11 @@ public record CacheLookupResult(
         return new CacheLookupResult(true, Optional.of(result), result.score(), "CROSS_ENCODER_VERIFIED", Optional.of(crossEncoderScore));
     }
 
+    public static CacheLookupResult hitWithAnswerEntailment(SearchResult result, float answerScore) {
+        Objects.requireNonNull(result, "result must not be null");
+        return new CacheLookupResult(true, Optional.of(result), result.score(), "ANSWER_ENTAILMENT_VERIFIED", Optional.of(answerScore));
+    }
+
     public static CacheLookupResult missNoCandidate() {
         return new CacheLookupResult(false, Optional.empty(), 0.0f, "NO_CANDIDATE_FOUND", Optional.empty());
     }

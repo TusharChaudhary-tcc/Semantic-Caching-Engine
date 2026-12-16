@@ -19,15 +19,17 @@ ROOT_DIR = Path(__file__).resolve().parent.parent
 DEFAULT_OUT_DIR = ROOT_DIR / "backend" / "models"
 
 
-def export_model(model_id: str, out_dir: Path, quantize_int8: bool = True) -> None:
+def export_model(model_id: str, out_dir: Path, quantize_int8: bool = True, prefix: str = "cross-encoder") -> None:
     out_dir.mkdir(parents=True, exist_ok=True)
     print(f"Loading [{model_id}]...")
     tokenizer = AutoTokenizer.from_pretrained(model_id)
     model = AutoModelForSequenceClassification.from_pretrained(model_id)
     model.eval()
 
-    # Save universal HuggingFace tokenizer.json (and vocab.txt if present)
     tokenizer.save_pretrained(str(out_dir))
+    tok_json = out_dir / "tokenizer.json"
+    if prefix != "cross-encoder" and tok_json.exists():
+        tok_json.replace(out_dir / f"{prefix}-tokenizer.json")
 
     sample = tokenizer(
         "How do I reset my password?",
@@ -51,8 +53,8 @@ def export_model(model_id: str, out_dir: Path, quantize_int8: bool = True) -> No
         dynamic_axes["token_type_ids"] = {0: "batch", 1: "sequence"}
         inputs = (sample["input_ids"], sample["attention_mask"], sample["token_type_ids"])
 
-    fp32_path = out_dir / "cross-encoder-fp32.onnx"
-    final_path = out_dir / "cross-encoder.onnx"
+    fp32_path = out_dir / f"{prefix}-fp32.onnx"
+    final_path = out_dir / f"{prefix}.onnx"
 
     print(f"Exporting ONNX graph to [{fp32_path}]...")
     with torch.no_grad():
@@ -99,9 +101,10 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Export HuggingFace Cross-Encoder to ONNX for Java")
     parser.add_argument("--model", default="cross-encoder/quora-distilroberta-base")
     parser.add_argument("--out-dir", type=Path, default=DEFAULT_OUT_DIR)
+    parser.add_argument("--prefix", default="cross-encoder")
     parser.add_argument("--no-quantize", action="store_true")
     args = parser.parse_args()
-    export_model(args.model, args.out_dir, quantize_int8=not args.no_quantize)
+    export_model(args.model, args.out_dir, quantize_int8=not args.no_quantize, prefix=args.prefix)
 
 
 if __name__ == "__main__":

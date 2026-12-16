@@ -21,8 +21,8 @@ The request travels through the following pipeline:
 3. The vector database retrieves semantically similar cached queries.
 4. The mathematical engine compares the query vectors and applies the similarity threshold.
 5. Candidates with a Stage-1 cosine similarity score of at least **75%** (`0.75`) are forwarded to Stage-2.
-6. An in-process ONNX Cross-Encoder (`cross-encoder/quora-distilroberta-base`, INT8 quantized) performs bidirectional symmetric verification (`>= 0.85`).
-7. A verified match returns the cached answer in milliseconds (and concurrent identical requests are coalesced via `CompletableFuture`). Otherwise, the query is sent to Gemini or Groq for fresh LLM processing.
+6. An in-process ONNX Dual-Verification pipeline evaluates candidates: first symmetric Query-Equivalence (`cross-encoder/quora-distilroberta-base`, `>= 0.85`), then Answer-Entailment fallback (`cross-encoder/ms-marco-MiniLM-L-6-v2` on `(query, cachedAnswer)`, `>= 0.90`).
+7. A verified match returns the cached answer in milliseconds (and concurrent identical requests are coalesced via `CompletableFuture`). Otherwise, the query is sent to Gemini (`gemini-flash-lite-latest`) or Groq for fresh LLM processing.
 
 ```mermaid
 flowchart LR

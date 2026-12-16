@@ -1,0 +1,90 @@
+{
+  "cases": 10,
+  "query_equiv_roc_auc_on_asymmetric_entailment": 0.72,
+  "answer_entailment_roc_auc": 1.0,
+  "best_answer_threshold": 0.3,
+  "best_answer_accuracy": 0.9,
+  "best_answer_f1": 0.9091,
+  "details": [
+    {
+      "cached_query": "which animal eats bamboo a lot",
+      "new_query": "what does giant panda eat",
+      "answer_entails": 1,
+      "stage1_cosine": 0.6002,
+      "stage2_query_equiv": 0.0003,
+      "stage2_answer_entailment": 0.9972
+    },
+    {
+      "cached_query": "who eats bamboo a lot",
+      "new_query": "how much bamboo do giant panda eat daily?",
+      "answer_entails": 1,
+      "stage1_cosine": 0.7473,
+      "stage2_query_equiv": 0.0013,
+      "stage2_answer_entailment": 0.9999
+    },
+    {
+      "cached_query": "How do I reset my password?",
+      "new_query": "What is a good password strength?",
+      "answer_entails": 0,
+      "stage1_cosine": 0.3771,
+      "stage2_query_equiv": 0.0002,
+      "stage2_answer_entailment": 0.0
+    },
+    {
+      "cached_query": "What is a good password strength?",
+      "new_query": "How do I reset my password?",
+      "answer_entails": 0,
+      "stage1_cosine": 0.3771,
+      "stage2_query_equiv": 0.0002,
+      "stage2_answer_entailment": 0.0012
+    },
+    {
+      "cached_query": "Explain Docker vs Kubernetes",
+      "new_query": "How do I install Docker on Ubuntu?",
+      "answer_entails": 0,
+      "stage1_cosine": 0.4765,
+      "stage2_query_equiv": 0.0003,
+      "stage2_answer_entailment": 0.2658
+    },
+    {
+      "cached_query": "Explain Docker vs Kubernetes",
+      "new_query": "What is Kubernetes used for?",
+      "answer_entails": 1,
+      "stage1_cosine": 0.6458,
+      "stage2_query_equiv": 0.0002,
+      "stage2_answer_entailment": 0.9982
+    },
+    {
+      "cached_query": "How to sort a list in Python?",
+      "new_query": "How to reverse a list in Python?",
+      "answer_entails": 0,
+      "stage1_cosine": 0.5547,
+      "stage2_query_equiv": 0.0032,
+      "stage2_answer_entailment": 0.9685
+    },
+    {
+      "cached_query": "What is the capital and currency of Japan?",
+      "new_query": "What currency is used in Japan?",
+      "answer_entails": 1,
+      "stage1_cosine": 0.8546,
+      "stage2_query_equiv": 0.2317,
+      "stage2_answer_entailment": 0.9997
+    },
+    {
+      "cached_query": "What is the capital and currency of Japan?",
+      "new_query": "What is the population of Japan?",
+      "answer_entails": 0,
+      "stage1_cosine": 0.66,
+      "stage2_query_equiv": 0.0005,
+      "stage2_answer_entailment": 0.0055
+    },
+    {
+      "cached_query": "Explain photosynthesis and its equation",
+      "new_query": "What is the chemical equation for photosynthesis?",
+      "answer_entails": 1,
+      "stage1_cosine": 0.8777,
+      "stage2_query_equiv": 0.5159,
+      "stage2_answer_entailment": 0.9983
+    }
+  ]
+}

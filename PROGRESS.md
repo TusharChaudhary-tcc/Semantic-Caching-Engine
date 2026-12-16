@@ -64,7 +64,7 @@ Solve the fundamental weakness of single-stage bi-encoder caches (false positive
 
 Implement a **Two-Stage Verification Pipeline**:
 - **Stage 1 (Bi-Encoder Retrieval):** Qdrant vector retrieval retrieves top-3 candidates with cosine threshold $\ge 0.80$.
-- **Stage 2 (In-Process Cross-Encoder Verification):** Run a quantized symmetric paraphrase cross-encoder (`cross-encoder/quora-distilroberta-base`, INT8 ONNX) in-process in Java via **ONNX Runtime** and DJL `HuggingFaceTokenizer` (with `WordPieceTokenizer` fallback) to score query pairs symmetrically with intent threshold $\ge 0.85$.
+- **Stage 2 (In-Process Cross-Encoder Dual-Verification):** Run two quantized ONNX models natively inside Java via **ONNX Runtime** and DJL `HuggingFaceTokenizer` (with `WordPieceTokenizer` fallback): (a) symmetric query-equivalence (`cross-encoder/quora-distilroberta-base`, `0.9738` ROC-AUC, threshold $\ge 0.85$), and (b) asymmetric answer-entailment fallback (`cross-encoder/ms-marco-MiniLM-L-6-v2`, `1.0000` ROC-AUC on QA entailment, threshold $\ge 0.90$) returning `ANSWER_ENTAILMENT_VERIFIED` when a cached response already answers a differently-phrased question.
 
 In addition, replace conventional LRU cache eviction with the project's signature research contribution:
 $$\text{Score} = w_1 \cdot \text{Recency} + w_2 \cdot \text{Frequency} + w_3 \cdot \text{Semantic Cluster Density} + w_4 \cdot \text{Cost Weight}$$

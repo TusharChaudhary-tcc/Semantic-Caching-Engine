@@ -418,7 +418,11 @@ export default function App() {
                           />
                           <span>
                             {msg.cacheHit
-                              ? "Cache hit"
+                              ? msg.verificationStage === "ANSWER_ENTAILMENT_VERIFIED"
+                                ? "Cache hit (Answer-entailed)"
+                                : msg.verificationStage === "REQUEST_COALESCED"
+                                ? "Cache hit (Coalesced)"
+                                : "Cache hit"
                               : msg.verificationStage === "CROSS_ENCODER_REJECTED"
                               ? "Cross-encoder rejected → LLM"
                               : "Sent to LLM"}

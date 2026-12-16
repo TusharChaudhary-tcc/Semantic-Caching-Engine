@@ -64,11 +64,10 @@ Because it doesn't compare words side-by-side, it can get tricked by shared keyw
 
 Both contain the word `"password"`, so a Bi-Encoder might give them a high cosine similarity like **`0.88` (88%)** — even though the user's **intent** is completely different! Returning a password-strength answer when someone wants to reset their password is a **False Positive**.
 
-### How Stage 2 (Cross-Encoder) Fixes It
-A **Cross-Encoder** (`quora-distilroberta-base` INT8 ONNX) is a smarter, deeper AI model trained specifically on symmetric paraphrase/duplicate detection. Instead of encoding sentences separately, it takes **both sentences together** in one input:
-`<s> How do I reset my password? </s></s> What is a good password strength? </s>`
-
-Because it reads both sentences *at the same time*, its attention layers notice `"reset"` vs. `"strength"` and output a near-zero intent match score (**`0.0002`**) $\rightarrow$ **Rejected!** (And by averaging both `(A, B)` and `(B, A)`, we guarantee strict symmetry.)
+### How Stage 2 (Dual-Verification Cross-Encoders) Fixes It
+We use **two specialized in-process ONNX Cross-Encoders** working as a team:
+1. **Query-Equivalence (`quora-distilroberta-base`, symmetric):** Reads both questions together (`<s> Q1 </s></s> Q2 </s>`) to reject keyword traps like `"How do I reset my password?"` vs. `"What is a good password strength?"` (**`0.0002`**) while accepting paraphrases (**`0.9738` ROC-AUC**).
+2. **Answer-Entailment Fallback (`ms-marco-MiniLM-L-6-v2`, asymmetric):** If two questions are phrased from different angles (e.g., `"which animal eats bamboo a lot"` vs. `"what does giant panda eat"`), it checks whether the **cached answer itself** already answers the new question (`0.9972` score $\rightarrow$ **`ANSWER_ENTAILMENT_VERIFIED`**!).
 
 ```
 Stage 1 (Bi-Encoder + Qdrant):  Fast filter (checks 100,000+ items in ~5ms)  --> Picks Top 3 candidates
