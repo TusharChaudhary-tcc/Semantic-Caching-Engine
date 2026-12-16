@@ -4,7 +4,17 @@ import { Activity, BarChart3, Cpu, Gauge, Layers } from "lucide-react";
  * Collapsible Right Inspector Pane (Antigravity-style) displaying live SVG graphs,
  * latency timeline, Stage-1 vs Stage-2 threshold breakdown, and Phase 3 eviction comparison.
  */
-export default function MetricsInspector({ metrics, queryHistory, lastResponse }) {
+export default function MetricsInspector({
+  metrics,
+  queryHistory,
+  lastResponse,
+  theme = "dark",
+}) {
+  const isLight = theme === "light";
+  const hitDotColor = isLight ? "#b47d09" : "#fef08a";
+  const missDotColor = isLight ? "#c2410c" : "#fb923c";
+  const areaColor = isLight ? "#ca8a04" : "#fde047";
+  const pointStroke = isLight ? "#ffffff" : "#0b0a08";
   const totalRequests = metrics.totalRequests || 0;
   const cacheHits = metrics.cacheHits || 0;
   const cacheMisses = metrics.cacheMisses || 0;
@@ -17,8 +27,8 @@ export default function MetricsInspector({ metrics, queryHistory, lastResponse }
   // Build SVG polyline points for recent query latencies
   const recentLatencies = queryHistory.slice(-14);
   const maxLatency = Math.max(100, ...recentLatencies.map((q) => q.latencyMs || 0));
-  const chartW = 260;
-  const chartH = 74;
+  const chartW = 320;
+  const chartH = 92;
 
   const points = recentLatencies.map((item, idx) => {
     const x =
@@ -85,14 +95,14 @@ export default function MetricsInspector({ metrics, queryHistory, lastResponse }
           <svg className="latency-chart" viewBox={`0 0 ${chartW} ${chartH}`}>
             <defs>
               <linearGradient id="latencyAreaGrad" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="#fde047" stopOpacity="0.34" />
-                <stop offset="100%" stopColor="#fde047" stopOpacity="0.0" />
+                <stop offset="0%" stopColor={areaColor} stopOpacity={isLight ? "0.26" : "0.34"} />
+                <stop offset="100%" stopColor={areaColor} stopOpacity="0.0" />
               </linearGradient>
             </defs>
             <line x1="0" y1={chartH - 10} x2={chartW} y2={chartH - 10} className="chart-axis" />
             {areaStr && <polygon points={areaStr} fill="url(#latencyAreaGrad)" />}
             {points.length > 1 && (
-              <polyline points={polylineStr} fill="none" stroke="#fef08a" strokeWidth="2" />
+              <polyline points={polylineStr} fill="none" stroke={hitDotColor} strokeWidth="2" />
             )}
             {points.map((p) => (
               <circle
@@ -100,8 +110,8 @@ export default function MetricsInspector({ metrics, queryHistory, lastResponse }
                 cx={p.x}
                 cy={p.y}
                 r="3.5"
-                fill={p.cacheHit ? "#fef08a" : "#fb923c"}
-                stroke="#0b0a08"
+                fill={p.cacheHit ? hitDotColor : missDotColor}
+                stroke={pointStroke}
                 strokeWidth="1.2"
               >
                 <title>{`${p.latencyMs} ms (${p.cacheHit ? "HIT" : "MISS"})`}</title>

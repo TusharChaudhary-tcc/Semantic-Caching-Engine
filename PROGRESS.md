@@ -138,8 +138,10 @@ Connect the React UI to the live backend, expose interactive cache diagnostics, 
   - Added zero-Docker `InMemoryVectorRepository.java` (`cache.vector-store=memory`), one-command `start-backend.ps1` (auto-loads `.env` and detects Qdrant vs. In-Memory), and updated Groq default model to `openai/gpt-oss-20b`.
 - [x] **Task 4.2a — Anti-Stampede Request Coalescing (`CacheService.java`):** *(Completed)*
   - Implemented `ConcurrentHashMap<String, CompletableFuture<CacheResponse>>` request coalescing for concurrent identical/normalized prompts, verified with `RequestCoalescingStampedeTest.java` (**50 concurrent requests → 1 upstream LLM call, 98% stampede reduction**).
-- [ ] **Task 4.2b — UI Polish, Cache Warm-Up & Docker Compose:**
-  - Iterative UI/UX polish and optional LMSYS dataset cache warm-up seeder.
+- [x] **Task 4.2b — Spatial Desktop UI & Dataset Cache Warm-Up:** *(Completed)*
+  - Redesigned frontend into Cosmic Obsidian + Light-Yellow Star-Strike Homepage (`HomePage.jsx`) and 3-window Spatial Console (`App.jsx`) with Lenis scroll, Embla carousel, and `react-markdown`.
+  - Added `benchmarks/build_warmup_seed.py` + `DatasetWarmupService.java` seeding Top 100 pre-embedded 768-dim `gemini-embedding-001` Q&A pairs (`warmup_cache.json`) on startup in `<50 ms`.
+- [ ] **Task 4.2c — Cloud Deployment (`docker-compose.yml`):**
   - Root `docker-compose.yml` for unified setup: PostgreSQL + Qdrant + Spring Boot + React Vite frontend.
 
 ---

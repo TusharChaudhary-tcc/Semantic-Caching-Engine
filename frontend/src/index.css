@@ -15,4 +15,12 @@ body,
   background: #050507;
   color: #f8f6ef;
   -webkit-font-smoothing: antialiased;
+  transition: background-color 0.25s ease, color 0.25s ease;
+}
+
+html[data-theme="light"],
+html[data-theme="light"] body,
+html[data-theme="light"] #root {
+  background: #faf7f0;
+  color: #18140c;
 }
