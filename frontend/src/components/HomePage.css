@@ -88,6 +88,36 @@
   margin: 0 auto;
 }
 
+.cosmic-nav-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.cosmic-theme-pill {
+  height: 40px;
+  padding: 0 14px;
+  border-radius: 12px;
+  border: 1px solid rgba(254, 240, 138, 0.24);
+  background: rgba(255, 255, 255, 0.04);
+  backdrop-filter: blur(14px);
+  color: #fef9c3;
+  font-size: 0.78rem;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  cursor: pointer;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.35);
+  transition: border-color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease, color 0.2s ease;
+}
+
+.cosmic-theme-pill:hover {
+  background: rgba(254, 240, 138, 0.14);
+  border-color: rgba(254, 240, 138, 0.56);
+  box-shadow: 0 0 22px rgba(254, 240, 138, 0.2);
+}
+
 .cosmic-brand {
   display: flex;
   align-items: center;
@@ -698,4 +728,250 @@
     opacity: 1;
     clip-path: inset(0 0 0 0);
   }
+}
+
+/* ========================================================
+   WHITE GOLDEN MARBLE LIGHT THEME (PAPER-READY HOMEPAGE)
+   ======================================================== */
+.cosmic-home.theme-light {
+  background:
+    linear-gradient(122deg, transparent 18%, rgba(202, 152, 36, 0.085) 18.4%, rgba(255, 255, 255, 0.75) 18.9%, transparent 19.6%),
+    linear-gradient(118deg, transparent 54%, rgba(180, 132, 22, 0.075) 54.4%, rgba(255, 252, 242, 0.8) 54.9%, transparent 55.7%),
+    linear-gradient(164deg, transparent 36%, rgba(212, 166, 46, 0.07) 36.3%, transparent 37.2%),
+    linear-gradient(48deg, transparent 67%, rgba(186, 138, 28, 0.065) 67.3%, rgba(255, 255, 255, 0.7) 67.8%, transparent 68.5%),
+    radial-gradient(ellipse 68% 46% at 18% 16%, rgba(255, 255, 255, 0.96), transparent 68%),
+    radial-gradient(ellipse 58% 44% at 84% 78%, rgba(226, 184, 72, 0.14), transparent 72%),
+    radial-gradient(circle at 50% 0%, #fffdf8 0%, #f8f2e4 52%, #efe6d4 100%);
+  color: #18140c;
+}
+
+.cosmic-home.theme-light .eclipse-halo {
+  background: radial-gradient(
+    circle at 50% 62%,
+    rgba(218, 168, 38, 0.28) 0%,
+    rgba(202, 138, 4, 0.12) 40%,
+    rgba(255, 253, 246, 0.04) 64%,
+    transparent 78%
+  );
+}
+
+.cosmic-home.theme-light .eclipse-orb {
+  background: radial-gradient(
+    circle at 50% 38%,
+    rgba(255, 255, 255, 0.98) 0%,
+    rgba(252, 243, 214, 0.92) 46%,
+    rgba(222, 178, 66, 0.34) 82%,
+    rgba(196, 144, 24, 0.12) 100%
+  );
+  box-shadow:
+    0 10px 64px rgba(196, 144, 24, 0.24),
+    inset 0 18px 34px rgba(255, 255, 255, 0.95);
+  border: 1px solid rgba(202, 150, 32, 0.26);
+}
+
+.cosmic-home.theme-light .brand-wordmark strong {
+  color: #18140c;
+}
+
+.cosmic-home.theme-light .brand-wordmark span {
+  color: #8a5b00;
+  font-weight: 600;
+}
+
+.cosmic-home.theme-light .cosmic-theme-pill,
+.cosmic-home.theme-light .cosmic-hamburger-btn {
+  background: rgba(255, 254, 250, 0.88);
+  border-color: rgba(176, 128, 22, 0.34);
+  color: #6b4400;
+  box-shadow: 0 4px 16px rgba(84, 62, 16, 0.1);
+}
+
+.cosmic-home.theme-light .cosmic-theme-pill:hover,
+.cosmic-home.theme-light .cosmic-hamburger-btn:hover,
+.cosmic-home.theme-light .cosmic-hamburger-btn.open {
+  background: rgba(254, 243, 199, 0.88);
+  border-color: rgba(161, 112, 8, 0.62);
+  color: #3f2700;
+  box-shadow: 0 6px 22px rgba(180, 128, 14, 0.18);
+}
+
+.cosmic-home.theme-light .cosmic-glass-menu {
+  background: rgba(255, 253, 249, 0.95);
+  border-color: rgba(176, 128, 22, 0.32);
+  box-shadow:
+    0 20px 52px rgba(72, 54, 16, 0.2),
+    0 0 24px rgba(202, 138, 4, 0.1);
+}
+
+.cosmic-home.theme-light .mac-titlebar {
+  border-bottom-color: rgba(166, 124, 30, 0.18);
+}
+
+.cosmic-home.theme-light .mac-popover-bar,
+.cosmic-home.theme-light .mac-window-bar {
+  background: rgba(245, 237, 218, 0.65);
+}
+
+.cosmic-home.theme-light .mac-bar-label {
+  color: #5c4d32;
+}
+
+.cosmic-home.theme-light .glass-menu-status {
+  color: #2f2718;
+}
+
+.cosmic-home.theme-light .cosmic-dot.up {
+  background: #ca8a04;
+  box-shadow: 0 0 8px rgba(202, 138, 4, 0.48);
+}
+
+.cosmic-home.theme-light .cosmic-dot.down {
+  background: #dc2626;
+}
+
+.cosmic-home.theme-light .glass-menu-divider {
+  background: rgba(166, 124, 30, 0.18);
+}
+
+.cosmic-home.theme-light .cosmic-glass-menu > button {
+  color: #262015;
+}
+
+.cosmic-home.theme-light .cosmic-glass-menu > button:hover {
+  background: rgba(217, 169, 48, 0.16);
+  color: #18140c;
+}
+
+.cosmic-home.theme-light .cosmic-glass-menu > button.glass-menu-accent {
+  color: #855300;
+}
+
+.cosmic-home.theme-light .cosmic-hero-pill {
+  background: rgba(254, 243, 199, 0.82);
+  border-color: rgba(180, 128, 14, 0.38);
+  color: #784b00;
+  box-shadow: 0 4px 16px rgba(138, 102, 24, 0.08);
+}
+
+.cosmic-home.theme-light .cosmic-display-title {
+  background: linear-gradient(
+    180deg,
+    #161209 18%,
+    #3d2e12 68%,
+    #9a6704 100%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 10px 26px rgba(138, 102, 24, 0.14));
+}
+
+.cosmic-home.theme-light .cosmic-subtitle {
+  color: #443b2a;
+}
+
+.cosmic-home.theme-light .cosmic-scroll-hint {
+  color: #5c4f38;
+}
+
+.cosmic-home.theme-light .cosmic-scroll-hint:hover {
+  color: #855300;
+}
+
+.cosmic-home.theme-light .gemini-star-aura {
+  background: radial-gradient(
+    circle,
+    rgba(250, 204, 21, 0.52) 0%,
+    rgba(202, 138, 4, 0.24) 45%,
+    transparent 76%
+  );
+}
+
+.cosmic-home.theme-light .gemini-star-svg {
+  filter: drop-shadow(0 0 12px rgba(202, 138, 4, 0.7))
+    drop-shadow(0 2px 5px rgba(120, 75, 0, 0.25));
+}
+
+.cosmic-home.theme-light .strike-impact-flash {
+  background: radial-gradient(
+    circle,
+    rgba(250, 204, 21, 0.45) 0%,
+    rgba(202, 138, 4, 0.2) 38%,
+    transparent 72%
+  );
+}
+
+.cosmic-home.theme-light .strike-shockwave {
+  border-color: rgba(180, 128, 14, 0.65);
+  box-shadow: 0 0 14px rgba(202, 138, 4, 0.42);
+}
+
+.cosmic-home.theme-light .strike-edge-perimeter {
+  border-color: rgba(180, 128, 14, 0.55);
+  box-shadow:
+    inset 0 0 24px rgba(202, 138, 4, 0.2),
+    inset 0 0 60px rgba(217, 169, 48, 0.1);
+}
+
+.cosmic-home.theme-light .mac-dock-pill {
+  background: rgba(255, 253, 249, 0.94);
+  border-color: rgba(176, 128, 22, 0.36);
+  box-shadow: 0 12px 30px rgba(72, 54, 16, 0.18);
+}
+
+.cosmic-home.theme-light .mac-dock-restore {
+  color: #18140c;
+}
+
+.cosmic-home.theme-light .mac-dock-close {
+  background: rgba(166, 124, 30, 0.12);
+  color: #4f4634;
+}
+
+.cosmic-home.theme-light .cosmic-info-backdrop {
+  background: rgba(246, 240, 226, 0.72);
+}
+
+.cosmic-home.theme-light .mac-window {
+  background: rgba(255, 253, 249, 0.97);
+  border-color: rgba(176, 128, 22, 0.36);
+  box-shadow:
+    0 28px 72px rgba(72, 54, 16, 0.22),
+    0 0 36px rgba(202, 138, 4, 0.12);
+}
+
+.cosmic-home.theme-light .mac-tab {
+  color: #5c4f38;
+}
+
+.cosmic-home.theme-light .mac-tab:hover {
+  color: #18140c;
+  background: rgba(202, 138, 4, 0.12);
+}
+
+.cosmic-home.theme-light .mac-tab.active {
+  color: #181204;
+  background: linear-gradient(135deg, #f3cd57, #d49b1a);
+}
+
+.cosmic-home.theme-light .cosmic-info-badge {
+  background: rgba(234, 179, 8, 0.18);
+  border-color: rgba(180, 128, 14, 0.38);
+  color: #784b00;
+}
+
+.cosmic-home.theme-light .mac-window-body h2 {
+  color: #18140c;
+}
+
+.cosmic-home.theme-light .cosmic-info-summary {
+  color: #463d2c;
+}
+
+.cosmic-home.theme-light .cosmic-info-list {
+  color: #241d11;
+}
+
+.cosmic-home.theme-light .cosmic-info-list li::marker {
+  color: #b47d09;
 }

@@ -9,7 +9,9 @@ import {
   Maximize2,
   Menu,
   Minimize2,
+  Moon,
   ShieldCheck,
+  Sun,
   Terminal,
   X,
   Zap,
@@ -76,13 +78,20 @@ export default function HomePage({
   user,
   onLogout,
   healthUp,
+  theme = "dark",
+  onToggleTheme,
 }) {
   const canvasRef = useRef(null);
+  const themeRef = useRef(theme);
   const targetProgressRef = useRef(0);
   const currentProgressRef = useRef(0);
   const autoLaunchingRef = useRef(false);
   const strikeTriggeredRef = useRef(false);
   const trailParticlesRef = useRef([]);
+
+  useEffect(() => {
+    themeRef.current = theme;
+  }, [theme]);
 
   const [progress, setProgress] = useState(0);
   const [striking, setStriking] = useState(false);
@@ -141,15 +150,22 @@ export default function HomePage({
       }
 
       const p = currentProgressRef.current;
+      const isLight = themeRef.current === "light";
 
-      // 1. Background twinkling starfield
+      // 1. Background twinkling starfield / gold-leaf marble motes
       for (const s of stars) {
         const twinkle = 0.55 + 0.45 * Math.sin(time * s.speed * 0.12 + s.phase);
         ctx.beginPath();
         ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
-        ctx.fillStyle = s.warm
-          ? `rgba(254, 240, 138, ${s.alpha * twinkle})`
-          : `rgba(255, 252, 240, ${s.alpha * twinkle * 0.85})`;
+        if (isLight) {
+          ctx.fillStyle = s.warm
+            ? `rgba(180, 125, 12, ${s.alpha * twinkle * 0.55})`
+            : `rgba(161, 114, 24, ${s.alpha * twinkle * 0.34})`;
+        } else {
+          ctx.fillStyle = s.warm
+            ? `rgba(254, 240, 138, ${s.alpha * twinkle})`
+            : `rgba(255, 252, 240, ${s.alpha * twinkle * 0.85})`;
+        }
         ctx.fill();
       }
 
@@ -181,10 +197,17 @@ export default function HomePage({
       if (p > 0.01 && p < 0.96) {
         const tailLen = Math.min(h * 0.48, 70 + easedTravel * h * 0.45);
         const tailGrad = ctx.createLinearGradient(starX, starY, starX, starY + tailLen);
-        tailGrad.addColorStop(0, "rgba(255, 252, 220, 0.95)");
-        tailGrad.addColorStop(0.25, "rgba(254, 240, 138, 0.68)");
-        tailGrad.addColorStop(0.65, "rgba(250, 204, 21, 0.22)");
-        tailGrad.addColorStop(1, "rgba(250, 204, 21, 0)");
+        if (isLight) {
+          tailGrad.addColorStop(0, "rgba(234, 179, 8, 0.96)");
+          tailGrad.addColorStop(0.28, "rgba(202, 138, 4, 0.72)");
+          tailGrad.addColorStop(0.68, "rgba(180, 122, 8, 0.25)");
+          tailGrad.addColorStop(1, "rgba(180, 122, 8, 0)");
+        } else {
+          tailGrad.addColorStop(0, "rgba(255, 252, 220, 0.95)");
+          tailGrad.addColorStop(0.25, "rgba(254, 240, 138, 0.68)");
+          tailGrad.addColorStop(0.65, "rgba(250, 204, 21, 0.22)");
+          tailGrad.addColorStop(1, "rgba(250, 204, 21, 0)");
+        }
 
         ctx.save();
         ctx.beginPath();
@@ -193,8 +216,8 @@ export default function HomePage({
         ctx.lineTo(starX, starY + tailLen);
         ctx.closePath();
         ctx.fillStyle = tailGrad;
-        ctx.shadowBlur = 24;
-        ctx.shadowColor = "rgba(254, 240, 138, 0.85)";
+        ctx.shadowBlur = isLight ? 18 : 24;
+        ctx.shadowColor = isLight ? "rgba(202, 138, 4, 0.62)" : "rgba(254, 240, 138, 0.85)";
         ctx.fill();
         ctx.restore();
       }
@@ -209,7 +232,9 @@ export default function HomePage({
           alive.push(pt);
           ctx.beginPath();
           ctx.arc(pt.x, pt.y, pt.size * pt.life, 0, Math.PI * 2);
-          ctx.fillStyle = `rgba(254, 243, 150, ${pt.life * 0.9})`;
+          ctx.fillStyle = isLight
+            ? `rgba(180, 125, 12, ${pt.life * 0.88})`
+            : `rgba(254, 243, 150, ${pt.life * 0.9})`;
           ctx.fill();
         }
       }
@@ -323,7 +348,11 @@ export default function HomePage({
   const heroLiftPx = progress * -54;
 
   return (
-    <div className={`cosmic-home ${striking ? "is-striking" : ""} ${exiting ? "is-exiting" : ""}`}>
+    <div
+      className={`cosmic-home theme-${theme} ${striking ? "is-striking" : ""} ${
+        exiting ? "is-exiting" : ""
+      }`}
+    >
       <canvas ref={canvasRef} className="cosmic-stars-canvas" aria-hidden="true" />
 
       {/* Top Solar Eclipse Sphere */}
@@ -354,12 +383,27 @@ export default function HomePage({
           </span>
         </div>
 
-        {/* Single Glassy macOS Hover / Click Menu */}
-        <div
-          className="cosmic-menu-anchor"
-          onMouseEnter={() => setMenuOpen(true)}
-          onMouseLeave={() => setMenuOpen(false)}
-        >
+        {/* Minimalist Right Actions: Theme Switcher + Single Glassy macOS Menu */}
+        <div className="cosmic-nav-actions">
+          <button
+            type="button"
+            className="cosmic-theme-pill"
+            onClick={() => onToggleTheme?.()}
+            title={
+              theme === "dark"
+                ? "Switch to White Golden Marble Light Theme"
+                : "Switch to Obsidian Dark Theme"
+            }
+          >
+            {theme === "dark" ? <Sun size={14} /> : <Moon size={14} />}
+            <span>{theme === "dark" ? "White Marble" : "Obsidian"}</span>
+          </button>
+
+          <div
+            className="cosmic-menu-anchor"
+            onMouseEnter={() => setMenuOpen(true)}
+            onMouseLeave={() => setMenuOpen(false)}
+          >
           <button
             type="button"
             className={`cosmic-hamburger-btn ${menuOpen ? "open" : ""}`}
@@ -432,6 +476,14 @@ export default function HomePage({
 
               <div className="glass-menu-divider" />
 
+              <button
+                type="button"
+                onClick={() => onToggleTheme?.()}
+              >
+                {theme === "dark" ? <Sun size={14} /> : <Moon size={14} />}
+                {theme === "dark" ? "White Marble Theme" : "Obsidian Dark Theme"}
+              </button>
+
               <button type="button" className="glass-menu-accent" onClick={triggerLaunch}>
                 <Terminal size={14} /> Open Query Console
               </button>
@@ -459,6 +511,7 @@ export default function HomePage({
               )}
             </div>
           )}
+        </div>
         </div>
       </header>
 
@@ -498,10 +551,21 @@ export default function HomePage({
         <svg className="gemini-star-svg" viewBox="0 0 64 64" fill="none" aria-hidden="true">
           <defs>
             <radialGradient id="geminiStarGrad" cx="50%" cy="50%" r="50%">
-              <stop offset="0%" stopColor="#ffffff" />
-              <stop offset="42%" stopColor="#fef9c3" />
-              <stop offset="80%" stopColor="#fde047" />
-              <stop offset="100%" stopColor="#facc15" stopOpacity="0.9" />
+              {theme === "light" ? (
+                <>
+                  <stop offset="0%" stopColor="#fffbeb" />
+                  <stop offset="40%" stopColor="#facc15" />
+                  <stop offset="78%" stopColor="#ca8a04" />
+                  <stop offset="100%" stopColor="#9a5b00" />
+                </>
+              ) : (
+                <>
+                  <stop offset="0%" stopColor="#ffffff" />
+                  <stop offset="42%" stopColor="#fef9c3" />
+                  <stop offset="80%" stopColor="#fde047" />
+                  <stop offset="100%" stopColor="#facc15" stopOpacity="0.9" />
+                </>
+              )}
             </radialGradient>
           </defs>
           <path

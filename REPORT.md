@@ -78,7 +78,7 @@ Traditional caches (like Redis) only remember **exact word-for-word matches**. I
 
 ---
 
-## 🔮 What Comes Next (Phase 4 — Task 4.2)
+## 🔮 What Comes Next (Phase 4 — Cloud Deployment)
 
-- **UI Polish & Dataset Cache Warm-Up:** Iterative UI refinements plus pre-seeding popular LMSYS Chatbot Arena Q&A pairs on startup.
-- **Production Hardening:** Request coalescing (anti-stampede) via `CompletableFuture` and `docker-compose.yml` packaging for cloud deployment.
+- **Completed in Task 4.2b:** Spatial Obsidian + Light-Yellow Desktop UI (`HomePage.jsx` + `App.jsx` with Lenis, Embla, and Markdown) plus **Dataset Cache Warm-Up (`DatasetWarmupService.java`)** pre-seeding Top 100 768-dim `gemini-embedding-001` Q&A pairs on startup.
+- **Remaining:** Root `docker-compose.yml` packaging (PostgreSQL + Qdrant + Spring Boot + React) for cloud deployment.

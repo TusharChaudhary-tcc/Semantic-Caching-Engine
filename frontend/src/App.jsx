@@ -10,6 +10,7 @@ import {
   Home,
   Maximize2,
   Minimize2,
+  Moon,
   PanelLeft,
   PanelRight,
   Plus,
@@ -18,6 +19,7 @@ import {
   Send,
   ShieldCheck,
   Sparkles,
+  Sun,
   Terminal,
   User,
 } from "lucide-react";
@@ -90,6 +92,27 @@ export default function App() {
   const [activeView, setActiveView] = useState("home"); // "home" | "console"
   const [desktopRevealed, setDesktopRevealed] = useState(false);
   const [edgeGlowActive, setEdgeGlowActive] = useState(false);
+  const [theme, setTheme] = useState(() => {
+    try {
+      const saved = window.localStorage.getItem("sc_theme");
+      return saved === "light" ? "light" : "dark";
+    } catch {
+      return "dark";
+    }
+  });
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    try {
+      window.localStorage.setItem("sc_theme", theme);
+    } catch {
+      // Ignore storage quota / privacy errors
+    }
+  }, [theme]);
+
+  const handleToggleTheme = useCallback(() => {
+    setTheme((prev) => (prev === "dark" ? "light" : "dark"));
+  }, []);
 
   // Spatial Glass Window Hide/Show States
   const [leftOpen, setLeftOpen] = useState(true);
@@ -320,12 +343,15 @@ export default function App() {
           user={user}
           onLogout={handleLogout}
           healthUp={healthUp}
+          theme={theme}
+          onToggleTheme={handleToggleTheme}
         />
       )}
 
       {/* Always mounted underneath so star strike dissolves instantly with zero black void */}
       <div
-        className={`vision-desktop ${
+        data-theme={theme}
+        className={`vision-desktop theme-${theme} ${
           desktopRevealed ? "desktop-active" : "desktop-standby"
         } ${edgeGlowActive ? "edge-lit" : "edge-faded"}`}
         aria-hidden={activeView === "home" && !desktopRevealed}
@@ -384,6 +410,20 @@ export default function App() {
               <span className="status-indicator-dot" />
               <span>{healthUp === null ? "Checking" : healthUp ? "Engine Active" : "Standby"}</span>
             </div>
+
+            <button
+              type="button"
+              className="vision-text-btn theme-toggle-btn"
+              onClick={handleToggleTheme}
+              title={
+                theme === "dark"
+                  ? "Switch to White Golden Marble Light Theme"
+                  : "Switch to Obsidian Dark Theme"
+              }
+            >
+              {theme === "dark" ? <Sun size={13} /> : <Moon size={13} />}
+              <span>{theme === "dark" ? "Marble" : "Obsidian"}</span>
+            </button>
 
             <button
               type="button"
@@ -789,6 +829,7 @@ export default function App() {
                   metrics={metrics}
                   queryHistory={queryHistory}
                   lastResponse={lastResponse}
+                  theme={theme}
                 />
               </div>
             </div>
