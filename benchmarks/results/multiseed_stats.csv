@@ -1,0 +1,11 @@
+workload,policy,hit_rate_mean,hit_rate_std,hit_rate_ci95,token_savings_mean,token_savings_std,token_savings_ci95,tokens_saved_mean,tokens_saved_std
+stationary,lru,34.99,0.2,0.18,35.29,0.37,0.33,1630013,18620
+stationary,lfu,37.66,0.4,0.35,37.66,0.75,0.66,1739402,34036
+stationary,lfu_da,36.66,0.3,0.26,36.81,0.54,0.47,1700081,23232
+stationary,gdsf,35.85,0.3,0.26,37.05,0.52,0.45,1711280,22390
+stationary,semantic_density,35.75,0.28,0.25,37.17,0.51,0.45,1716748,23628
+topic_drift,lru,48.15,0.45,0.4,48.18,0.62,0.55,2225482,30836
+topic_drift,lfu,38.18,0.59,0.52,37.39,0.81,0.71,1726986,40292
+topic_drift,lfu_da,47.98,0.46,0.4,47.91,0.62,0.55,2213074,30569
+topic_drift,gdsf,47.97,0.44,0.39,48.31,0.59,0.51,2231388,29193
+topic_drift,semantic_density,47.82,0.44,0.39,48.06,0.59,0.52,2219727,30239

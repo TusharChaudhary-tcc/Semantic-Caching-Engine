@@ -26,14 +26,19 @@ PALETTE = {
     "exact": "#7f8c8d",
     "lru": "#e67e22",
     "lfu": "#3498db",
+    "lfu_da": "#9b59b6",
+    "gdsf": "#1abc9c",
     "semantic_density": "#27ae60",
 }
 LABELS = {
     "exact": "Exact Match (Redis)",
     "lru": "Semantic + LRU",
     "lfu": "Semantic + LFU",
+    "lfu_da": "Semantic + LFU-DA (K-Tail)",
+    "gdsf": "Semantic + GDSF (K-Tail)",
     "semantic_density": "Semantic Density + Cost (Ours)",
 }
+POLICY_ORDER = ["exact", "lru", "lfu", "lfu_da", "gdsf", "semantic_density"]
 
 
 def plot_eviction_hit_rate() -> None:
@@ -46,20 +51,20 @@ def plot_eviction_hit_rate() -> None:
         x="capacity",
         y="hit_rate_pct",
         hue="Policy",
-        palette=[PALETTE[p] for p in ["exact", "lru", "lfu", "semantic_density"]],
+        palette=[PALETTE[p] for p in POLICY_ORDER],
         ax=axes[0],
     )
     axes[0].set_title("Cache Hit Ratio Across Cache Capacities (50K Queries)")
     axes[0].set_xlabel("Cache Capacity (Entries)")
     axes[0].set_ylabel("Cache Hit Ratio (%)")
-    axes[0].legend(title="Eviction Policy", fontsize=9)
+    axes[0].legend(title="Eviction Policy", fontsize=8)
 
     sns.barplot(
         data=df,
         x="capacity",
         y="cost_saved_usd",
         hue="Policy",
-        palette=[PALETTE[p] for p in ["exact", "lru", "lfu", "semantic_density"]],
+        palette=[PALETTE[p] for p in POLICY_ORDER],
         ax=axes[1],
     )
     axes[1].set_title("Estimated LLM API Cost Saved ($ USD)")
@@ -78,7 +83,7 @@ def plot_timeseries() -> None:
     sub["Policy"] = sub["policy"].map(LABELS)
 
     plt.figure(figsize=(8.5, 4.8))
-    for pol in ["exact", "lru", "lfu", "semantic_density"]:
+    for pol in POLICY_ORDER:
         p_df = sub[sub["policy"] == pol]
         plt.plot(
             p_df["queries_processed"],
@@ -99,28 +104,36 @@ def plot_timeseries() -> None:
 def plot_two_stage() -> None:
     df = pd.read_csv(RESULTS_DIR / "two_stage_sweep.csv")
     s1 = df[df["pipeline"] == "Stage-1 Bi-Encoder"]
-    s2 = df[df["pipeline"] == "Two-Stage (Bi+Cross)"]
 
-    fig, axes = plt.subplots(1, 2, figsize=(12, 4.8))
-    axes[0].plot(s1["stage1_threshold"], s1["fpr"] * 100, marker="o", color="#e74c3c", label="Stage-1 Bi-Encoder Only")
-    axes[0].axhline(
-        y=float(s2[s2["stage2_threshold"] == 0.85]["fpr"].iloc[0]) * 100,
-        color="#27ae60",
-        linestyle="--",
-        linewidth=2.2,
-        label="Two-Stage (S1>=0.75, S2>=0.85)",
-    )
-    axes[0].set_title("False Positive Rate (FPR) on Hard Negatives")
-    axes[0].set_xlabel("Stage-1 Cosine Threshold")
+    fig, axes = plt.subplots(1, 2, figsize=(13, 5.0))
+
+    # Left: FPR across Stage-2 thresholds for symmetric models vs Stage-1 @ 0.75
+    s1_fpr_75 = float(s1[s1["stage1_threshold"] == 0.75]["fpr"].iloc[0]) * 100
+    axes[0].axhline(y=s1_fpr_75, color="#e74c3c", linestyle=":", linewidth=2.2, label="Stage-1 Only (Cosine >= 0.75)")
+
+    model_styles = [
+        ("ms-marco-MiniLM-L-6-v2", "#95a5a6", "o", "MS-MARCO MiniLM (Asymmetric)"),
+        ("stsb-roberta-base", "#f39c12", "s", "STS-B RoBERTa-base"),
+        ("bge-reranker-base", "#3498db", "D", "BGE-Reranker-base (Sym)"),
+        ("quora-distilroberta-base", "#27ae60", "^", "Quora-DistilRoBERTa (Sym, Ours)"),
+    ]
+    for model_key, color, marker, label in model_styles:
+        sub = df[(df["model"] == model_key) & (df["symmetry"] == "symmetric")]
+        if not sub.empty:
+            axes[0].plot(sub["stage2_threshold"], sub["fpr"] * 100, marker=marker, color=color, linewidth=2.2, label=label)
+            axes[1].plot(sub["stage2_threshold"], sub["precision"] * 100, marker=marker, color=color, linewidth=2.2, label=label)
+
+    axes[0].set_title("False Positive Rate (FPR) on QQP Hard Negatives")
+    axes[0].set_xlabel("Stage-2 Cross-Encoder Threshold")
     axes[0].set_ylabel("False Positive Rate (%)")
-    axes[0].legend()
+    axes[0].legend(fontsize=8.5)
 
-    axes[1].plot(s1["stage1_threshold"], s1["precision"] * 100, marker="s", color="#e67e22", label="Stage-1 Precision")
-    axes[1].plot(s2["stage2_threshold"], s2["precision"] * 100, marker="^", color="#27ae60", label="Two-Stage Precision (S2 Sweep)")
-    axes[1].set_title("Intent Verification Precision: Stage-1 vs. Two-Stage")
-    axes[1].set_xlabel("Threshold")
+    s1_prec_75 = float(s1[s1["stage1_threshold"] == 0.75]["precision"].iloc[0]) * 100
+    axes[1].axhline(y=s1_prec_75, color="#e74c3c", linestyle=":", linewidth=2.2, label="Stage-1 Only (Cosine >= 0.75)")
+    axes[1].set_title("Intent Verification Precision: Asymmetric vs. Symmetric")
+    axes[1].set_xlabel("Stage-2 Cross-Encoder Threshold")
     axes[1].set_ylabel("Precision (%)")
-    axes[1].legend()
+    axes[1].legend(fontsize=8.5)
 
     plt.tight_layout()
     plt.savefig(FIG_DIR / "fig3_two_stage_roc_fpr.png", dpi=300)
@@ -159,15 +172,39 @@ def plot_db_comparison() -> None:
     plt.close()
 
 
+def plot_topic_drift() -> None:
+    drift_path = RESULTS_DIR / "eviction_drift_benchmark.csv"
+    if not drift_path.exists():
+        return
+    df = pd.read_csv(drift_path)
+    df["Policy"] = df["policy"].map(LABELS)
+    plt.figure(figsize=(10, 4.8))
+    sns.barplot(
+        data=df,
+        x="capacity",
+        y="hit_rate_pct",
+        hue="Policy",
+        palette=[PALETTE[p] for p in POLICY_ORDER],
+    )
+    plt.title("Non-Stationary Topic-Drifting 50K Workload: LFU Collapse vs. Adaptive Policies")
+    plt.xlabel("Cache Capacity (Entries)")
+    plt.ylabel("Cache Hit Ratio (%)")
+    plt.legend(title="Eviction Policy", fontsize=8.5)
+    plt.tight_layout()
+    plt.savefig(FIG_DIR / "fig6_topic_drift.png", dpi=300)
+    plt.close()
+
+
 def export_latex_tables() -> None:
     ev_df = pd.read_csv(RESULTS_DIR / "eviction_benchmark.csv")
     ts_df = pd.read_csv(RESULTS_DIR / "two_stage_sweep.csv")
     db_df = pd.read_csv(RESULTS_DIR / "db_comparison.csv")
     ab_df = pd.read_csv(RESULTS_DIR / "eviction_ablation.csv")
+    drift_path = RESULTS_DIR / "eviction_drift_benchmark.csv"
 
     tex_parts = [
         "% Auto-generated LaTeX tables for SemanticCache-LLM Research Paper\n",
-        "% Table 1: Eviction Policy Comparison\n",
+        "% Table 1: Eviction Policy Comparison (Stationary)\n",
         ev_df.to_latex(index=False, float_format="%.2f"),
         "\n% Table 2: Two-Stage Intent Verification Sweep\n",
         ts_df.to_latex(index=False, float_format="%.4f"),
@@ -176,6 +213,10 @@ def export_latex_tables() -> None:
         "\n% Table 4: K-Tail & Weight Ablation (Capacity = 1000)\n",
         ab_df[["config_name", "hit_rate_pct", "token_savings_pct", "cost_saved_usd"]].to_latex(index=False, float_format="%.2f"),
     ]
+    if drift_path.exists():
+        drift_df = pd.read_csv(drift_path)
+        tex_parts.append("\n% Table 5: Non-Stationary Topic-Drifting Eviction Comparison\n")
+        tex_parts.append(drift_df.to_latex(index=False, float_format="%.2f"))
     with open(RESULTS_DIR / "tables.tex", "w", encoding="utf-8") as f:
         f.write("\n".join(tex_parts))
 
@@ -187,6 +228,7 @@ def main() -> None:
     plot_two_stage()
     plot_latency_delta()
     plot_db_comparison()
+    plot_topic_drift()
     export_latex_tables()
     print(f"Generated 5 publication-grade figures in {FIG_DIR} and LaTeX tables in {RESULTS_DIR / 'tables.tex'}")
 

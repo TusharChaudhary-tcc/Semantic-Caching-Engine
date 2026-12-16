@@ -65,10 +65,10 @@ Because it doesn't compare words side-by-side, it can get tricked by shared keyw
 Both contain the word `"password"`, so a Bi-Encoder might give them a high cosine similarity like **`0.88` (88%)** — even though the user's **intent** is completely different! Returning a password-strength answer when someone wants to reset their password is a **False Positive**.
 
 ### How Stage 2 (Cross-Encoder) Fixes It
-A **Cross-Encoder** (`ms-marco-MiniLM-L-6-v2`) is a smarter, deeper AI model. Instead of encoding sentences separately, it takes **both sentences together** in one input:
-`[CLS] How do I reset my password? [SEP] What is a good password strength? [SEP]`
+A **Cross-Encoder** (`quora-distilroberta-base` INT8 ONNX) is a smarter, deeper AI model trained specifically on symmetric paraphrase/duplicate detection. Instead of encoding sentences separately, it takes **both sentences together** in one input:
+`<s> How do I reset my password? </s></s> What is a good password strength? </s>`
 
-Because it reads both sentences *at the same time*, its attention layers notice `"reset"` vs. `"strength"` and output a low intent match score like **`0.22` (22%)** $\rightarrow$ **Rejected!**
+Because it reads both sentences *at the same time*, its attention layers notice `"reset"` vs. `"strength"` and output a near-zero intent match score (**`0.0002`**) $\rightarrow$ **Rejected!** (And by averaging both `(A, B)` and `(B, A)`, we guarantee strict symmetry.)
 
 ```
 Stage 1 (Bi-Encoder + Qdrant):  Fast filter (checks 100,000+ items in ~5ms)  --> Picks Top 3 candidates

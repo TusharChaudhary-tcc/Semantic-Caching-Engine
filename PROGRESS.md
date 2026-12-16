@@ -64,7 +64,7 @@ Solve the fundamental weakness of single-stage bi-encoder caches (false positive
 
 Implement a **Two-Stage Verification Pipeline**:
 - **Stage 1 (Bi-Encoder Retrieval):** Qdrant vector retrieval retrieves top-3 candidates with cosine threshold $\ge 0.80$.
-- **Stage 2 (In-Process Cross-Encoder Verification):** Run a quantized cross-encoder (`ms-marco-MiniLM-L-6-v2`) in-process in Java via **ONNX Runtime** to score query pairs with intent threshold $\ge 0.85$.
+- **Stage 2 (In-Process Cross-Encoder Verification):** Run a quantized symmetric paraphrase cross-encoder (`cross-encoder/quora-distilroberta-base`, INT8 ONNX) in-process in Java via **ONNX Runtime** and DJL `HuggingFaceTokenizer` (with `WordPieceTokenizer` fallback) to score query pairs symmetrically with intent threshold $\ge 0.85$.
 
 In addition, replace conventional LRU cache eviction with the project's signature research contribution:
 $$\text{Score} = w_1 \cdot \text{Recency} + w_2 \cdot \text{Frequency} + w_3 \cdot \text{Semantic Cluster Density} + w_4 \cdot \text{Cost Weight}$$
@@ -110,9 +110,11 @@ Execute systematic research benchmarks using **50,000 real conversational querie
   - **Capacity 5,000:** Exact `34.28%` | LRU `36.70%` | **Semantic Density + Cost `37.23%` (`3,462,917` tokens)**.
   - **Capacity 10,000:** Exact `44.96%` | LRU `47.85%` | **Semantic Density + Cost `48.03%` (`4,443,145` tokens)**.
   - **K-Tail & Weight Ablation (`capacity=1000`):** Verified `K=100` (`18.98%` hit rate, `12.67s`) as the optimal $O(K)$ balance between `K=25` (`18.30%`, `6.84s`) and `K=250` (`19.29%`, `73.01s`).
+  - **Topic-Drifting & SOTA $O(K)$ Baselines (`eviction_drift_benchmark.csv`):** Benchmarked against $O(K)$ **LFU-DA** and **GDSF** across 5 sequential K-Means topic regimes. Static LFU collapsed to `18.31%` (`1,580,654` tokens) at capacity 1,000 due to stale-hotspot pollution, whereas **Semantic Density + Cost** achieved **`36.48%` (`3,425,516` tokens — +116.7% more tokens saved than LFU)**, and beat LRU, LFU-DA, and GDSF on stationary token savings at capacity 1,000 (`1,942,841` tokens).
 - [x] **Task 3.3 — Two-Stage Intent Verification (`eval_two_stage.py`):**
-  - Contrastive intent stress tests confirm Stage-2 (`ms-marco-MiniLM-L-6-v2`) rejects different-intent traps (e.g., *"How do I reset my password?"* vs. *"What is a good password strength?"* $\rightarrow$ `0.0001`; *"Explain Docker vs Kubernetes"* vs. *"How do I install Docker on Ubuntu?"* $\rightarrow$ `0.0001`) while accepting true paraphrases (`0.9227` and `0.9750`).
-  - Also observed on GLUE QQP hard lexical-overlap negatives that asymmetric MS-MARCO cross-encoders score `0.3866` ROC-AUC vs. `0.5903` for symmetric bi-encoders, motivating symmetric paraphrase cross-encoders (e.g., `quora-distilroberta-base`) as a future calibration option.
+  - 4-model GLUE QQP ablation (`ms-marco-MiniLM-L-6-v2`, `stsb-roberta-base`, `BAAI/bge-reranker-base`, `cross-encoder/quora-distilroberta-base`) confirms **symmetric paraphrase training is critical**: `quora-distilroberta-base` achieves **`0.9738` ROC-AUC** (vs. `0.3866` for MS-MARCO and `0.5903` for Stage-1), cutting hard-negative FPR from `77.40%` (Stage-1) down to **`4.00%`** with **`94.83%` precision** at $\tau_2 = 0.85$.
+  - Contrastive stress tests confirm `quora-distilroberta-base` (symmetric) rejects keyword-trap negatives (*"reset password"* vs. *"password strength"* $\rightarrow$ `0.0002`; *"sort a list"* vs. *"reverse a list"* $\rightarrow$ `0.0032`; *"Docker vs Kubernetes"* vs. *"install Docker"* $\rightarrow$ `0.0003`) while accepting true paraphrases (`0.9935` and `0.9710`).
+  - Exported INT8-quantized `quora-distilroberta-base` (`82.6 MB`) + `tokenizer.json` to `backend/models/` and upgraded `OnnxCrossEncoderService.java` with DJL `HuggingFaceTokenizer` + bidirectional symmetric scoring.
 - [x] **Task 3.4 — Latency Delta & 4-Store Vector DB Comparison (`eval_system_perf.py`):**
   - **End-to-End Latency:** Stage-1 Vector Hit `2.78 ms` median (`2.86 ms` p95) | **Two-Stage Cache Hit `23.46 ms` median (`26.70 ms` p95)** vs. Groq Llama-3.3-70B miss `425.64 ms` median and Gemini Flash miss `1434.22 ms` median (**61x speedup** over Gemini Flash).
   - **4-Store Comparison (10K vectors, Top-3):** Exact HashMap (`0.0005 ms` p50, `0.0000` recall@3), FAISS HNSW (`0.1590 ms` p50, `4,637.4 QPS`, `0.9953` recall@3), FAISS Flat (`1.4618 ms` p50, `638.4 QPS`, `1.0000` recall@3), Qdrant Vector DB local client (`35.5429 ms` p50, `1.0000` recall@3).
@@ -134,9 +136,10 @@ Connect the React UI to the live backend, expose interactive cache diagnostics, 
   - Built `frontend/src/api/client.js` & `AuthModal.jsx`: Full integration with `POST /api/cache`, `GET /api/metrics`, `GET /api/health/readiness`, and `/api/auth/*` (JWT + refresh token rotation).
   - Live chat console displays `CACHE HIT` / `SENT TO LLM` / `CROSS-ENCODER REJECTED` badges, Stage-1 & Stage-2 score bars, latency (`ms`), and Groq/Gemini provider switcher.
   - Added zero-Docker `InMemoryVectorRepository.java` (`cache.vector-store=memory`), one-command `start-backend.ps1` (auto-loads `.env` and detects Qdrant vs. In-Memory), and updated Groq default model to `openai/gpt-oss-20b`.
-- [ ] **Task 4.2 — UI Polish, Cache Warm-Up, Stampede Defense & Docker Compose:**
+- [x] **Task 4.2a — Anti-Stampede Request Coalescing (`CacheService.java`):** *(Completed)*
+  - Implemented `ConcurrentHashMap<String, CompletableFuture<CacheResponse>>` request coalescing for concurrent identical/normalized prompts, verified with `RequestCoalescingStampedeTest.java` (**50 concurrent requests → 1 upstream LLM call, 98% stampede reduction**).
+- [ ] **Task 4.2b — UI Polish, Cache Warm-Up & Docker Compose:**
   - Iterative UI/UX polish and optional LMSYS dataset cache warm-up seeder.
-  - Implement Request Coalescing via Java `CompletableFuture`.
   - Root `docker-compose.yml` for unified setup: PostgreSQL + Qdrant + Spring Boot + React Vite frontend.
 
 ---

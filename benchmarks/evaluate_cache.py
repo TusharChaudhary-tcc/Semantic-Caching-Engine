@@ -1,14 +1,17 @@
 """
-Step 2: Eviction Policy Simulator (Exact vs. LRU vs. LFU vs. Semantic Density + K-Tail).
+Step 2: Eviction Policy Simulator (Stationary & Non-Stationary Topic-Drifting Workloads).
 
-Replays 50,000+ queries from Knowledge/chatbot_arena_dataset.csv using precomputed
-384-d normalized embeddings and FAISS similarity search, faithfully mirroring
-SemanticDensityEvictionPolicy.java & SemanticEvictionManager.java:
-  Score = w1 * Recency + w2 * Frequency + w3 * SemanticClusterDensity + w4 * CostWeight
-  w1=0.30, w2=0.25, w3=0.25, w4=0.20, recency_decay=0.05/hr, K-Tail=100.
+Compares 6 policies across 50,000 LMSYS Chatbot Arena queries:
+1. exact            : Exact string match (Redis/HashMap baseline) + LRU
+2. lru              : Semantic Vector Cache + LRU
+3. lfu              : Semantic Vector Cache + Full-scan LFU (oracle baseline)
+4. lfu_da           : Semantic Vector Cache + LFU with Dynamic Aging (O(K) K-Tail)
+5. gdsf             : Semantic Vector Cache + GreedyDual-Size-Frequency (O(K) K-Tail)
+6. semantic_density : Ours (Score = w1*R + w2*F + w3*D + w4*C, O(K) K-Tail)
 
 Outputs:
-- benchmarks/results/eviction_benchmark.csv
+- benchmarks/results/eviction_benchmark.csv        (Stationary 50K replay)
+- benchmarks/results/eviction_drift_benchmark.csv  (Non-stationary topic-drifting 50K replay)
 - benchmarks/results/eviction_timeseries.csv
 - benchmarks/results/eviction_ablation.csv
 """
@@ -34,7 +37,7 @@ RESULTS_DIR = BENCH_DIR / "results"
 
 BI_ENCODER_MODEL = "sentence-transformers/all-MiniLM-L6-v2"
 SIMILARITY_THRESHOLD = 0.85
-COST_PER_1M_TOKENS_USD = 0.30  # Blended Gemini Flash / Groq Llama-3.3-70B API cost
+COST_PER_1M_TOKENS_USD = 0.30
 
 
 @dataclass
@@ -47,10 +50,10 @@ class CacheItem:
     generation_latency_ms: float
     estimated_tokens: int
     cluster_density: float
+    aging_priority: float = 0.0
 
 
 def load_or_compute_embeddings(df: pd.DataFrame) -> tuple[np.ndarray, np.ndarray]:
-    """Encode unique prompts once and map each row to its unique prompt index."""
     BENCH_DIR.joinpath("data").mkdir(parents=True, exist_ok=True)
     prompts = df["prompt"].astype(str).tolist()
     unique_prompts, inverse_idx = np.unique(prompts, return_inverse=True)
@@ -61,7 +64,6 @@ def load_or_compute_embeddings(df: pd.DataFrame) -> tuple[np.ndarray, np.ndarray
             print(f"Loaded cached embeddings from {EMB_CACHE} ({len(unique_prompts):,} unique prompts).")
             return data["unique_embeddings"].astype(np.float32), inverse_idx
 
-    print(f"Encoding {len(unique_prompts):,} unique prompts with {BI_ENCODER_MODEL}...")
     from sentence_transformers import SentenceTransformer
 
     model = SentenceTransformer(BI_ENCODER_MODEL)
@@ -72,13 +74,10 @@ def load_or_compute_embeddings(df: pd.DataFrame) -> tuple[np.ndarray, np.ndarray
         show_progress_bar=True,
     ).astype(np.float32)
     np.savez_compressed(EMB_CACHE, unique_embeddings=embs)
-    print(f"Cached embeddings to {EMB_CACHE}")
     return embs, inverse_idx
 
 
 class ExactMatchCache:
-    """Traditional exact string cache (Redis / HashMap baseline) with LRU eviction."""
-
     def __init__(self, capacity: int) -> None:
         self.capacity = capacity
         self.store: OrderedDict[str, CacheItem] = OrderedDict()
@@ -101,11 +100,6 @@ class ExactMatchCache:
 
 
 class SemanticCacheSimulator:
-    """
-    Vector-backed semantic cache supporting LRU, LFU, and SemanticDensity (K-Tail).
-    Uses periodic FAISS index rebuilds + active vector buffer for fast O(1) amortized lookup.
-    """
-
     def __init__(
         self,
         capacity: int,
@@ -127,6 +121,7 @@ class SemanticCacheSimulator:
         self.w4 = w4
         self.k_tail = k_tail
         self.recency_decay_per_hour = recency_decay_per_hour
+        self.aging_clock = 0.0
 
         self.entries: OrderedDict[int, CacheItem] = OrderedDict()
         self.dim = unique_embs.shape[1]
@@ -140,10 +135,22 @@ class SemanticCacheSimulator:
             keys = list(self.entries.keys())
             self.index.reset()
             if keys:
-                vecs = self.unique_embs[keys]
-                self.index.add(vecs)
+                self.index.add(self.unique_embs[keys])
             self.indexed_keys = keys
             self.pending_keys.clear()
+
+    @staticmethod
+    def _item_cost(item: CacheItem) -> float:
+        latency_factor = min(1.0, item.generation_latency_ms / 5000.0)
+        token_factor = min(1.0, item.estimated_tokens / 1000.0)
+        return 0.5 * latency_factor + 0.5 * token_factor
+
+    def _update_priority_on_access(self, item: CacheItem) -> None:
+        if self.policy == "lfu_da":
+            item.aging_priority = self.aging_clock + item.hit_count
+        elif self.policy == "gdsf":
+            # GreedyDual-Size-Frequency: H = L + cost * (freq + 1) (uniform embedding size = 1)
+            item.aging_priority = self.aging_clock + self._item_cost(item) * (item.hit_count + 1)
 
     def lookup(self, vec: np.ndarray, now_sec: float) -> tuple[CacheItem | None, float]:
         if not self.entries:
@@ -152,7 +159,6 @@ class SemanticCacheSimulator:
         best_sim = -1.0
         best_key: int | None = None
 
-        # Search FAISS index
         if self.indexed_keys:
             sims, idxs = self.index.search(vec.reshape(1, -1), min(5, len(self.indexed_keys)))
             for sim, pos in zip(sims[0], idxs[0]):
@@ -163,7 +169,6 @@ class SemanticCacheSimulator:
                     best_sim = float(sim)
                     best_key = k
 
-        # Search small pending buffer
         if self.pending_keys:
             valid_pending = [k for k in self.pending_keys if k in self.entries]
             if valid_pending:
@@ -178,7 +183,8 @@ class SemanticCacheSimulator:
             item = self.entries[best_key]
             item.last_accessed_sec = now_sec
             item.hit_count += 1
-            if self.policy in ("lru", "semantic_density"):
+            self._update_priority_on_access(item)
+            if self.policy in ("lru", "semantic_density", "lfu_da", "gdsf"):
                 self.entries.move_to_end(best_key)
             return item, best_sim
 
@@ -189,10 +195,16 @@ class SemanticCacheSimulator:
         recency = math.exp(-self.recency_decay_per_hour * hours)
         frequency = item.hit_count / (item.hit_count + 5.0) if item.hit_count > 0 else 0.0
         density = item.cluster_density
-        latency_factor = min(1.0, item.generation_latency_ms / 5000.0)
-        token_factor = min(1.0, item.estimated_tokens / 1000.0)
-        cost = 0.5 * latency_factor + 0.5 * token_factor
+        cost = self._item_cost(item)
         return self.w1 * recency + self.w2 * frequency + self.w3 * density + self.w4 * cost
+
+    def _tail_keys(self) -> list[int]:
+        tail = []
+        for k in self.entries.keys():
+            tail.append(k)
+            if len(tail) >= self.k_tail:
+                break
+        return tail
 
     def _evict_one(self, now_sec: float) -> None:
         if not self.entries:
@@ -200,19 +212,18 @@ class SemanticCacheSimulator:
         if self.policy == "lru":
             self.entries.popitem(last=False)
         elif self.policy == "lfu":
-            # Scan K-tail or full LFU victim (min hit_count, tie-break oldest)
             victim_key = min(
                 self.entries.keys(),
                 key=lambda k: (self.entries[k].hit_count, self.entries[k].last_accessed_sec),
             )
             del self.entries[victim_key]
+        elif self.policy in ("lfu_da", "gdsf"):
+            tail_keys = self._tail_keys()
+            victim_key = min(tail_keys, key=lambda k: (self.entries[k].aging_priority, self.entries[k].last_accessed_sec))
+            self.aging_clock = max(self.aging_clock, self.entries[victim_key].aging_priority)
+            del self.entries[victim_key]
         elif self.policy == "semantic_density":
-            # Dusty Corner (K-Tail): inspect oldest K entries in access-order
-            tail_keys = []
-            for k in self.entries.keys():
-                tail_keys.append(k)
-                if len(tail_keys) >= self.k_tail:
-                    break
+            tail_keys = self._tail_keys()
             victim_key = min(tail_keys, key=lambda k: self._compute_keep_score(self.entries[k], now_sec))
             del self.entries[victim_key]
 
@@ -222,6 +233,7 @@ class SemanticCacheSimulator:
             return
         if len(self.entries) >= self.capacity:
             self._evict_one(now_sec)
+        self._update_priority_on_access(item)
         self.entries[item.key_idx] = item
         self.pending_keys.append(item.key_idx)
         self._rebuild_index_if_needed()
@@ -274,9 +286,7 @@ def run_single_simulation(
                 tokens_saved += tok
                 latency_saved_ms += max(0.0, lat - 5.0)
             else:
-                exact_cache.insert(
-                    CacheItem(u_idx, p_norm, now_sec, now_sec, 0, lat, tok, 0.0)
-                )
+                exact_cache.insert(CacheItem(u_idx, p_norm, now_sec, now_sec, 0, lat, tok, 0.0))
         else:
             assert sem_cache is not None
             vec = unique_embs[u_idx]
@@ -286,12 +296,8 @@ def run_single_simulation(
                 tokens_saved += tok
                 latency_saved_ms += max(0.0, lat - 22.0)
             else:
-                # Estimate local semantic cluster density from nearest-neighbor similarity
                 density = max(0.0, min(1.0, sim))
-                sem_cache.insert(
-                    CacheItem(u_idx, "", now_sec, now_sec, 0, lat, tok, density),
-                    now_sec,
-                )
+                sem_cache.insert(CacheItem(u_idx, "", now_sec, now_sec, 0, lat, tok, density), now_sec)
 
         if (i + 1) % 2500 == 0 or i == total - 1:
             ts_rows.append(
@@ -322,29 +328,62 @@ def run_single_simulation(
     return summary, ts_rows
 
 
+def build_topic_drifting_workload(df: pd.DataFrame, unique_embs: np.ndarray, inverse_idx: np.ndarray) -> tuple[pd.DataFrame, np.ndarray]:
+    """
+    Construct a non-stationary 50K workload by clustering unique prompts into 5 topic regimes
+    via FAISS K-Means and ordering queries sequentially by regime (with synthetic timestamps
+    advancing 3.6s per query across 50 hours so recency decay is exercised realistically).
+    """
+    n_clusters = 5
+    kmeans = faiss.Kmeans(unique_embs.shape[1], n_clusters, niter=20, verbose=False, seed=42)
+    kmeans.train(unique_embs)
+    _, cluster_ids = kmeans.index.search(unique_embs, 1)
+    query_clusters = cluster_ids.reshape(-1)[inverse_idx]
+
+    order = np.argsort(query_clusters, kind="stable")
+    drift_df = df.iloc[order].reset_index(drop=True).copy()
+    drift_df["timestamp_sec"] = np.arange(len(drift_df), dtype=float) * 3.6
+    drift_inv = inverse_idx[order]
+    return drift_df, drift_inv
+
+
 def main() -> None:
     RESULTS_DIR.mkdir(parents=True, exist_ok=True)
     df = pd.read_csv(ARENA_CSV)
     unique_embs, inverse_idx = load_or_compute_embeddings(df)
 
+    # 1. Stationary 50K Replay
     capacities = [500, 1000, 5000, 10000]
-    policies = ["exact", "lru", "lfu", "semantic_density"]
+    policies = ["exact", "lru", "lfu", "lfu_da", "gdsf", "semantic_density"]
 
     summaries = []
     all_ts = []
-
+    print("=== Workload A: Stationary 50K LMSYS Replay ===")
     for cap in capacities:
         for pol in policies:
-            print(f"Running simulation: capacity={cap}, policy={pol}...")
+            print(f"Running stationary: capacity={cap}, policy={pol}...")
             s, ts = run_single_simulation(df, unique_embs, inverse_idx, cap, pol)
             summaries.append(s)
             all_ts.extend(ts)
-            print(f"  -> Hit Rate: {s['hit_rate_pct']}% | Tokens Saved: {s['tokens_saved']:,} (${s['cost_saved_usd']:.2f})")
+            print(f"  -> Hit Rate: {s['hit_rate_pct']}% | Tokens Saved: {s['tokens_saved']:,}")
 
     pd.DataFrame(summaries).to_csv(RESULTS_DIR / "eviction_benchmark.csv", index=False)
     pd.DataFrame(all_ts).to_csv(RESULTS_DIR / "eviction_timeseries.csv", index=False)
 
-    # K-Tail & Weight Ablation at capacity=1000
+    # 2. Non-Stationary Topic-Drifting 50K Replay
+    print("\n=== Workload B: Non-Stationary Topic-Drifting 50K Replay ===")
+    drift_df, drift_inv = build_topic_drifting_workload(df, unique_embs, inverse_idx)
+    drift_summaries = []
+    for cap in [500, 1000, 5000]:
+        for pol in policies:
+            print(f"Running topic-drift: capacity={cap}, policy={pol}...")
+            s, _ = run_single_simulation(drift_df, unique_embs, drift_inv, cap, pol)
+            drift_summaries.append(s)
+            print(f"  -> Hit Rate: {s['hit_rate_pct']}% | Tokens Saved: {s['tokens_saved']:,}")
+
+    pd.DataFrame(drift_summaries).to_csv(RESULTS_DIR / "eviction_drift_benchmark.csv", index=False)
+
+    # 3. K-Tail & Weight Ablation at capacity=1000
     ablation_configs = [
         ("Balanced (w=[0.30,0.25,0.25,0.20], K=100)", 0.30, 0.25, 0.25, 0.20, 100),
         ("K-Tail Small (K=25)", 0.30, 0.25, 0.25, 0.20, 25),
@@ -358,7 +397,7 @@ def main() -> None:
         s["config_name"] = label
         ablation_rows.append(s)
     pd.DataFrame(ablation_rows).to_csv(RESULTS_DIR / "eviction_ablation.csv", index=False)
-    print("Saved eviction_benchmark.csv, eviction_timeseries.csv, and eviction_ablation.csv")
+    print("\nSaved eviction_benchmark.csv, eviction_drift_benchmark.csv, eviction_timeseries.csv, and eviction_ablation.csv")
 
 
 if __name__ == "__main__":
