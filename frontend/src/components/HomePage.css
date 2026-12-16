@@ -1,0 +1,701 @@
+/* Minimalist Cosmic Obsidian & Warm Light-Yellow Hero Homepage */
+.cosmic-home {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  overflow: hidden;
+  background: radial-gradient(circle at 50% 0%, #1c180f 0%, #09090d 45%, #050507 100%);
+  color: #f8f6ef;
+  padding: 24px 36px 28px;
+  transition: opacity 0.6s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.65s cubic-bezier(0.22, 1, 0.36, 1),
+    filter 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.cosmic-home.is-exiting {
+  opacity: 0;
+  transform: scale(1.045);
+  filter: blur(18px);
+}
+
+.cosmic-stars-canvas {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* Top Eclipse Sphere Only */
+.cosmic-atmosphere {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+  overflow: hidden;
+}
+
+.eclipse-halo {
+  position: absolute;
+  top: -190px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 560px;
+  height: 440px;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 50% 62%,
+    rgba(254, 240, 138, 0.34) 0%,
+    rgba(250, 204, 21, 0.14) 36%,
+    rgba(254, 240, 138, 0.03) 62%,
+    transparent 78%
+  );
+  filter: blur(22px);
+}
+
+.eclipse-orb {
+  position: absolute;
+  top: -115px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 250px;
+  height: 250px;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 50% 35%,
+    rgba(254, 249, 195, 0.42) 0%,
+    rgba(253, 224, 71, 0.18) 38%,
+    rgba(18, 16, 12, 0.92) 76%
+  );
+  box-shadow:
+    0 0 80px rgba(254, 240, 138, 0.22),
+    inset 0 18px 34px rgba(254, 249, 195, 0.32);
+  opacity: 0.9;
+}
+
+/* Minimalist Top Navigation */
+.cosmic-nav {
+  position: relative;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  max-width: 1380px;
+  width: 100%;
+  margin: 0 auto;
+}
+
+.cosmic-brand {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  cursor: pointer;
+  user-select: none;
+}
+
+.brand-wordmark {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+  font-family: "Space Grotesk", "Inter", sans-serif;
+  letter-spacing: -0.02em;
+}
+
+.brand-wordmark strong {
+  font-size: 1.08rem;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.brand-wordmark span {
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: #fef08a;
+}
+
+/* Single Glassy macOS Hover Menu */
+.cosmic-menu-anchor {
+  position: relative;
+  padding-bottom: 10px;
+  margin-bottom: -10px;
+}
+
+.cosmic-hamburger-btn {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  border: 1px solid rgba(254, 240, 138, 0.24);
+  background: rgba(255, 255, 255, 0.04);
+  backdrop-filter: blur(14px);
+  color: #fef9c3;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
+  transition: border-color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
+}
+
+.cosmic-hamburger-btn:hover,
+.cosmic-hamburger-btn.open {
+  background: rgba(254, 240, 138, 0.12);
+  border-color: rgba(254, 240, 138, 0.6);
+  box-shadow: 0 0 22px rgba(254, 240, 138, 0.22);
+}
+
+.cosmic-glass-menu {
+  position: absolute;
+  top: 48px;
+  right: 0;
+  width: 256px;
+  padding: 0 8px 8px;
+  border-radius: 15px;
+  background: rgba(14, 14, 19, 0.86);
+  border: 1px solid rgba(254, 240, 138, 0.26);
+  backdrop-filter: blur(22px);
+  box-shadow:
+    0 20px 50px rgba(0, 0, 0, 0.74),
+    0 0 28px rgba(254, 240, 138, 0.09);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  overflow: hidden;
+  animation: glassMenuIn 0.18s ease-out;
+}
+
+.cosmic-glass-menu.compact {
+  width: 224px;
+}
+
+@keyframes glassMenuIn {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* Shared macOS Window Traffic Lights */
+.mac-titlebar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  user-select: none;
+}
+
+.mac-popover-bar {
+  margin: 0 -8px 4px;
+  padding: 9px 12px;
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.mac-window-bar {
+  padding: 12px 16px;
+  background: rgba(255, 255, 255, 0.035);
+}
+
+.mac-lights {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.mac-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: none;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  color: rgba(20, 14, 6, 0);
+  transition: color 0.15s ease, transform 0.15s ease, filter 0.15s ease;
+}
+
+.mac-lights:hover .mac-dot {
+  color: rgba(20, 14, 6, 0.85);
+}
+
+.mac-dot:hover {
+  transform: scale(1.1);
+  filter: brightness(1.08);
+}
+
+.mac-dot.close {
+  background: #ff5f57;
+  box-shadow: 0 0 8px rgba(255, 95, 87, 0.35);
+}
+
+.mac-dot.minimize {
+  background: #febc2e;
+  box-shadow: 0 0 8px rgba(254, 188, 46, 0.35);
+}
+
+.mac-dot.maximize {
+  background: #28c840;
+  box-shadow: 0 0 8px rgba(40, 200, 64, 0.35);
+}
+
+.mac-bar-label {
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: rgba(248, 246, 239, 0.5);
+}
+
+.glass-menu-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  font-size: 0.77rem;
+  font-weight: 500;
+  color: rgba(248, 246, 239, 0.78);
+}
+
+.cosmic-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+}
+
+.cosmic-dot.up {
+  background: #fde047;
+  box-shadow: 0 0 8px #fde047;
+}
+
+.cosmic-dot.down {
+  background: #f87171;
+}
+
+.glass-menu-divider {
+  height: 1px;
+  margin: 4px 6px;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.cosmic-glass-menu > button {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  padding: 8px 10px;
+  border: none;
+  border-radius: 9px;
+  background: transparent;
+  color: rgba(248, 246, 239, 0.85);
+  font-size: 0.82rem;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.16s ease, color 0.16s ease;
+}
+
+.cosmic-glass-menu > button:hover {
+  background: rgba(254, 240, 138, 0.1);
+  color: #fef9c3;
+}
+
+.cosmic-glass-menu > button.glass-menu-accent {
+  color: #fef08a;
+  font-weight: 600;
+}
+
+/* Clean Minimalist Center Hero Stage */
+.cosmic-hero {
+  position: relative;
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  margin: auto 0;
+  padding-bottom: 10px;
+}
+
+.cosmic-hero-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 13px;
+  border-radius: 999px;
+  background: rgba(254, 240, 138, 0.08);
+  border: 1px solid rgba(254, 240, 138, 0.26);
+  color: #fef08a;
+  font-size: 0.74rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  margin-bottom: 18px;
+  backdrop-filter: blur(8px);
+}
+
+.cosmic-display-title {
+  margin: 0;
+  font-family: "Space Grotesk", "Inter", sans-serif;
+  font-size: clamp(3.3rem, 8.6vw, 7rem);
+  font-weight: 600;
+  letter-spacing: -0.04em;
+  line-height: 1.02;
+  background: linear-gradient(
+    180deg,
+    #ffffff 22%,
+    #fef9c3 65%,
+    rgba(254, 240, 138, 0.32) 100%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 12px 35px rgba(0, 0, 0, 0.75));
+}
+
+.cosmic-subtitle {
+  margin: 20px 0 0;
+  max-width: 570px;
+  font-size: 0.95rem;
+  line-height: 1.62;
+  color: rgba(248, 246, 239, 0.72);
+}
+
+/* Bottom-Center Scroll Hint */
+.cosmic-scroll-hint {
+  position: relative;
+  z-index: 8;
+  align-self: center;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: transparent;
+  border: none;
+  color: rgba(248, 246, 239, 0.52);
+  font-size: 0.76rem;
+  font-weight: 500;
+  letter-spacing: 0.03em;
+  cursor: pointer;
+  transition: color 0.18s ease;
+}
+
+.cosmic-scroll-hint:hover {
+  color: #fef08a;
+}
+
+/* macOS Dock Minimized Pill */
+.mac-dock-pill {
+  position: fixed;
+  left: 28px;
+  bottom: 24px;
+  z-index: 160;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border-radius: 13px;
+  background: rgba(16, 16, 22, 0.85);
+  border: 1px solid rgba(254, 240, 138, 0.34);
+  backdrop-filter: blur(18px);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.65), 0 0 18px rgba(254, 240, 138, 0.14);
+  animation: macWinIn 0.2s ease-out;
+}
+
+.mac-dock-restore {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: transparent;
+  border: none;
+  color: #fef9c3;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 2px 4px;
+}
+
+.mac-dock-close {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: none;
+  background: rgba(255, 255, 255, 0.08);
+  color: rgba(248, 246, 239, 0.7);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.mac-dock-close:hover {
+  background: rgba(255, 95, 87, 0.28);
+  color: #ffffff;
+}
+
+/* macOS Window Sheet */
+.cosmic-info-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 150;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 22px;
+  background: rgba(4, 4, 7, 0.74);
+  backdrop-filter: blur(10px);
+}
+
+.mac-window {
+  width: 100%;
+  max-width: 620px;
+  border-radius: 16px;
+  background: rgba(14, 14, 20, 0.94);
+  border: 1px solid rgba(254, 240, 138, 0.28);
+  box-shadow: 0 28px 72px rgba(0, 0, 0, 0.85), 0 0 40px rgba(254, 240, 138, 0.12);
+  overflow: hidden;
+  transition: max-width 0.26s ease, height 0.26s ease;
+  animation: macWinIn 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.mac-window.maximized {
+  max-width: 92vw;
+  min-height: 78vh;
+  display: flex;
+  flex-direction: column;
+}
+
+@keyframes macWinIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.mac-window-tabs {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+.mac-tab {
+  border: none;
+  background: transparent;
+  color: rgba(248, 246, 239, 0.56);
+  font-size: 0.74rem;
+  font-weight: 500;
+  padding: 5px 10px;
+  border-radius: 7px;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.mac-tab:hover {
+  color: #fef9c3;
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.mac-tab.active {
+  color: #161306;
+  background: linear-gradient(135deg, #fef08a, #facc15);
+  font-weight: 700;
+}
+
+.mac-window-body {
+  padding: 26px 28px 30px;
+}
+
+.mac-window.maximized .mac-window-body {
+  padding: 36px 44px;
+  font-size: 1.04rem;
+}
+
+.cosmic-info-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(254, 240, 138, 0.12);
+  border: 1px solid rgba(254, 240, 138, 0.3);
+  color: #fef08a;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+
+.mac-window-body h2 {
+  margin: 12px 0 8px;
+  font-family: "Space Grotesk", "Inter", sans-serif;
+  font-size: 1.4rem;
+  color: #ffffff;
+}
+
+.cosmic-info-summary {
+  margin: 0 0 18px;
+  font-size: 0.9rem;
+  line-height: 1.58;
+  color: rgba(248, 246, 239, 0.75);
+}
+
+.cosmic-info-list {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  font-size: 0.86rem;
+  line-height: 1.52;
+  color: rgba(248, 246, 239, 0.9);
+}
+
+.cosmic-info-list li::marker {
+  color: #fde047;
+}
+
+/* ========================
+   GEMINI POP-UP STAR & STRIKE
+   ======================== */
+.gemini-star-carrier {
+  position: fixed;
+  left: 50%;
+  z-index: 22;
+  width: 38px;
+  height: 38px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  animation: geminiStarPop 0.7s cubic-bezier(0.2, 1.3, 0.4, 1) both;
+}
+
+.gemini-star-carrier.is-struck {
+  opacity: 0;
+  transform: translate(-50%, -50%) scale(2.2) !important;
+  transition: opacity 0.25s ease, transform 0.25s ease;
+}
+
+@keyframes geminiStarPop {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.15) rotate(-35deg);
+  }
+  100% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1) rotate(0deg);
+  }
+}
+
+.gemini-star-aura {
+  position: absolute;
+  inset: -14px;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgba(255, 252, 224, 0.72) 0%,
+    rgba(254, 240, 138, 0.36) 42%,
+    transparent 74%
+  );
+  filter: blur(8px);
+  animation: starBreath 2.2s ease-in-out infinite;
+}
+
+.gemini-star-carrier.is-moving .gemini-star-aura {
+  inset: -22px;
+  filter: blur(12px);
+}
+
+@keyframes starBreath {
+  0%, 100% { transform: scale(0.92); opacity: 0.75; }
+  50% { transform: scale(1.14); opacity: 1; }
+}
+
+.gemini-star-svg {
+  position: relative;
+  width: 32px;
+  height: 32px;
+  filter: drop-shadow(0 0 14px rgba(254, 240, 138, 0.95));
+}
+
+/* Final Strike Shockwave & Screen Edge-Lighting Surge */
+.strike-overlay {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 30;
+}
+
+.strike-impact-flash {
+  position: absolute;
+  top: -120px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 680px;
+  height: 360px;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgba(255, 255, 245, 0.95) 0%,
+    rgba(254, 240, 138, 0.6) 35%,
+    transparent 72%
+  );
+  animation: strikeFlashAnim 0.65s ease-out forwards;
+}
+
+@keyframes strikeFlashAnim {
+  0% { opacity: 0; transform: translateX(-50%) scale(0.3); }
+  22% { opacity: 1; transform: translateX(-50%) scale(1.15); }
+  100% { opacity: 0; transform: translateX(-50%) scale(1.7); }
+}
+
+.strike-shockwave {
+  position: absolute;
+  top: 28px;
+  left: 50%;
+  width: 24px;
+  height: 24px;
+  margin-left: -12px;
+  border-radius: 50%;
+  border: 2px solid rgba(254, 240, 138, 0.92);
+  box-shadow: 0 0 24px rgba(254, 240, 138, 0.85);
+  animation: strikeWaveAnim 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes strikeWaveAnim {
+  0% { opacity: 1; transform: scale(1); }
+  100% { opacity: 0; transform: scale(46); }
+}
+
+.strike-edge-perimeter {
+  position: fixed;
+  inset: 0;
+  border: 2.5px solid rgba(254, 240, 138, 0.95);
+  box-shadow:
+    inset 0 0 55px rgba(254, 240, 138, 0.48),
+    inset 0 0 120px rgba(250, 204, 21, 0.24),
+    0 0 36px rgba(254, 240, 138, 0.6);
+  animation: edgePerimeterIgnite 0.75s ease-out forwards;
+}
+
+@keyframes edgePerimeterIgnite {
+  0% {
+    opacity: 0;
+    clip-path: inset(0 48% 98% 48%);
+  }
+  45% {
+    opacity: 1;
+    clip-path: inset(0 0 0 0);
+  }
+  100% {
+    opacity: 1;
+    clip-path: inset(0 0 0 0);
+  }
+}

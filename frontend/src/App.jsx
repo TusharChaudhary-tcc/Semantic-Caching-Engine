@@ -1,61 +1,86 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Lenis from "lenis";
-import useEmblaCarousel from "embla-carousel-react";
 import {
+  Activity,
   ChevronLeft,
   ChevronRight,
-  Cloud,
+  Home,
+  Lock,
   PanelLeft,
   PanelRight,
+  Plus,
+  RefreshCw,
+  Search,
   Send,
+  ShieldCheck,
   Sparkles,
+  Terminal,
+  User,
 } from "lucide-react";
 import { authApi, cacheApi } from "./api/client";
 import AuthModal from "./components/AuthModal";
+import BrandLogo from "./components/BrandLogo";
+import HomePage from "./components/HomePage";
 import MetricsInspector from "./components/MetricsInspector";
-import SkyIntro from "./components/SkyIntro";
 import "./App.css";
 
-const INTRO_STORAGE_KEY = "sce_intro_seen";
-
 const DEMO_PROMPTS = [
-  { tag: "SEED QUERY", text: "How do I reset my password?" },
-  { tag: "PARAPHRASE (HIT)", text: "I forgot my password, how can I reset it?" },
-  { tag: "INTENT TRAP (MISS)", text: "What is a good password strength?" },
-  { tag: "TECH QUERY", text: "Explain Docker vs Kubernetes in 3 bullets" },
+  {
+    group: "Query-Equivalence",
+    tag: "SEED",
+    title: "Password Reset",
+    text: "How do I reset my password?",
+  },
+  {
+    group: "Query-Equivalence",
+    tag: "HIT",
+    title: "Password Paraphrase",
+    text: "I forgot my password, how can I reset it?",
+  },
+  {
+    group: "Query-Equivalence",
+    tag: "TRAP",
+    title: "Password Strength Trap",
+    text: "What is a good password strength?",
+  },
+  {
+    group: "Answer-Entailment",
+    tag: "SEED",
+    title: "Bamboo Consumer",
+    text: "which animal eats bamboo a lot",
+  },
+  {
+    group: "Answer-Entailment",
+    tag: "ENTAIL",
+    title: "Giant Panda Diet",
+    text: "what does giant panda eat",
+  },
+  {
+    group: "Answer-Entailment",
+    tag: "TECH",
+    title: "Docker vs Kubernetes",
+    text: "Explain Docker vs Kubernetes in 3 bullets",
+  },
 ];
 
 const PIPELINE_STEPS = [
   "Generating 768-dim Gemini Embedding...",
   "Searching Vector Index (Stage 1)...",
-  "Running ONNX Cross-Encoder Intent Check (Stage 2)...",
+  "Running ONNX Dual-Verification (Stage 2)...",
   "Routing to Upstream LLM (Groq / Gemini)...",
 ];
 
-function detectInitialIntroMode() {
-  try {
-    const navEntry = performance.getEntriesByType?.("navigation")?.[0];
-    const isHardReload = navEntry?.type === "reload" && navEntry?.transferSize > 0;
-    if (isHardReload) {
-      localStorage.removeItem(INTRO_STORAGE_KEY);
-      return "sky";
-    }
-    return localStorage.getItem(INTRO_STORAGE_KEY) === "1" ? "quick" : "sky";
-  } catch {
-    return "sky";
-  }
-}
-
 export default function App() {
-  const [introMode, setIntroMode] = useState(detectInitialIntroMode);
-  const [skyProgress, setSkyProgress] = useState(0);
-  const [dashboardReady, setDashboardReady] = useState(() => introMode === "quick");
-  const [showQuickSplash, setShowQuickSplash] = useState(() => introMode === "quick");
+  const [activeView, setActiveView] = useState("home"); // "home" | "console"
+  const [edgeGlowActive, setEdgeGlowActive] = useState(false);
 
-  // Antigravity-style 3-pane snap controls
+  // Spatial Glass Window Hide/Show States
   const [leftOpen, setLeftOpen] = useState(true);
+  const [promptsOpen, setPromptsOpen] = useState(true);
   const [rightOpen, setRightOpen] = useState(true);
+  const [activeNavTab, setActiveNavTab] = useState("console"); // "console" | "prompts"
 
+  const [promptFilter, setPromptFilter] = useState("");
   const [user, setUser] = useState(null);
   const [showAuthModal, setShowAuthModal] = useState(false);
 
@@ -80,14 +105,13 @@ export default function App() {
   const messagesEndRef = useRef(null);
   const chatScrollRef = useRef(null);
   const chatContentRef = useRef(null);
-  const [emblaRef, emblaApi] = useEmblaCarousel({ loop: false, align: "start" });
 
   useEffect(() => {
     if (!chatScrollRef.current || !chatContentRef.current) return;
     const lenis = new Lenis({
       wrapper: chatScrollRef.current,
       content: chatContentRef.current,
-      lerp: 0.1,
+      lerp: 0.12,
       smoothWheel: true,
     });
 
@@ -102,26 +126,7 @@ export default function App() {
       cancelAnimationFrame(rafId);
       lenis.destroy();
     };
-  }, []);
-
-  useEffect(() => {
-    const onKeyDown = (e) => {
-      if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === "r") {
-        localStorage.removeItem(INTRO_STORAGE_KEY);
-      }
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, []);
-
-  useEffect(() => {
-    if (introMode !== "quick") return;
-    const timer = setTimeout(() => {
-      setShowQuickSplash(false);
-      setDashboardReady(true);
-    }, 850);
-    return () => clearTimeout(timer);
-  }, [introMode]);
+  }, [activeView]);
 
   const refreshTelemetry = useCallback(async () => {
     try {
@@ -146,6 +151,19 @@ export default function App() {
     return () => clearInterval(interval);
   }, [refreshTelemetry]);
 
+  // Auto-fade edge lighting a few seconds after landing on the desktop console
+  useEffect(() => {
+    if (activeView !== "console") {
+      setEdgeGlowActive(false);
+      return;
+    }
+    setEdgeGlowActive(true);
+    const timer = setTimeout(() => {
+      setEdgeGlowActive(false);
+    }, 3400);
+    return () => clearTimeout(timer);
+  }, [activeView]);
+
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages, loading]);
@@ -159,17 +177,29 @@ export default function App() {
     return () => clearInterval(id);
   }, [loading]);
 
-  const handleSkyComplete = useCallback(() => {
-    localStorage.setItem(INTRO_STORAGE_KEY, "1");
-    setIntroMode("done");
-    setDashboardReady(true);
+  const handleLaunchConsole = useCallback(() => {
+    setActiveView("console");
   }, []);
 
-  const handleReplaySky = () => {
-    localStorage.removeItem(INTRO_STORAGE_KEY);
-    setSkyProgress(0);
-    setDashboardReady(false);
-    setIntroMode("sky");
+  const handleReturnHome = () => {
+    setActiveView("home");
+  };
+
+  const handleNewSession = () => {
+    setMessages([]);
+    setLastResponse(null);
+  };
+
+  const handleToggleZen = () => {
+    if (leftOpen || rightOpen || promptsOpen) {
+      setLeftOpen(false);
+      setPromptsOpen(false);
+      setRightOpen(false);
+    } else {
+      setLeftOpen(true);
+      setPromptsOpen(true);
+      setRightOpen(true);
+    }
   };
 
   const handleSend = async (overridePrompt = null) => {
@@ -219,276 +249,453 @@ export default function App() {
     setUser(null);
   };
 
-  const wipePercent =
-    introMode === "sky" ? Math.max(0, Math.min(100, ((skyProgress - 0.68) / 0.32) * 100)) : 100;
+  const filteredPrompts = useMemo(() => {
+    const q = promptFilter.trim().toLowerCase();
+    if (!q) return DEMO_PROMPTS;
+    return DEMO_PROMPTS.filter(
+      (p) => p.title.toLowerCase().includes(q) || p.text.toLowerCase().includes(q)
+    );
+  }, [promptFilter]);
 
-  const gridColsClass =
-    leftOpen && rightOpen
-      ? "panes-3"
-      : leftOpen
-      ? "panes-left-only"
-      : rightOpen
-      ? "panes-right-only"
-      : "panes-center-only";
+  const hitRatePct = Math.round((metrics.hitRate || 0) * 100);
 
   return (
     <>
-      {introMode === "sky" && (
-        <SkyIntro onProgressChange={setSkyProgress} onComplete={handleSkyComplete} />
+      {activeView === "home" && (
+        <HomePage
+          onLaunchConsole={handleLaunchConsole}
+          onOpenAuth={() => setShowAuthModal(true)}
+          user={user}
+          onLogout={handleLogout}
+          healthUp={healthUp}
+        />
       )}
 
-      {showQuickSplash && (
-        <div className="quick-resume-splash">
-          <span className="quick-resume-badge">CACHE STATE RESTORED</span>
-          <h2>Semantic Cache Engine</h2>
-        </div>
-      )}
-
-      <div
-        className={`dashboard-root ${dashboardReady ? "dashboard-ready reveal-active" : ""}`}
-        style={
-          introMode === "sky"
-            ? {
-                clipPath: `inset(0 0 ${100 - wipePercent}% 0)`,
-                opacity: wipePercent > 0 ? 0.35 + (wipePercent / 100) * 0.65 : 0,
-              }
-            : undefined
-        }
-      >
-        <div className="dashboard-grid-bg" />
-
-        {/* IDE-Style Top Bar with Left/Right Snap Buttons */}
-        <header className="dash-header build-reveal delay-1">
-          <div className="dash-brand">
-            <button
-              type="button"
-              className={`snap-toggle-btn ${leftOpen ? "active" : ""}`}
-              onClick={() => setLeftOpen((v) => !v)}
-              title="Toggle Left Explorer Pane"
-            >
-              <PanelLeft size={16} />
-            </button>
-            <div className="dash-logo-3d">SC</div>
-            <div>
-              <h1 className="heading-build">Semantic Cache Engine</h1>
-              <span>Two-Stage Vector + ONNX Cross-Encoder Gateway</span>
-            </div>
+      {activeView === "console" && (
+        <div className={`vision-desktop ${edgeGlowActive ? "edge-lit" : "edge-faded"}`}>
+          {/* Glowing Obsidian & Yellowish Spatial Wallpaper */}
+          <div className="vision-wallpaper" aria-hidden="true">
+            <div className="wp-orb wp-orb-1" />
+            <div className="wp-orb wp-orb-2" />
+            <div className="wp-orb wp-orb-3" />
+            <div className="wp-silk-wave" />
+            <div className="wp-grid" />
           </div>
 
-          <div className="dash-header-actions">
-            <div className="status-pill">
-              <span className={`status-dot ${healthUp ? "up" : "down"}`} />
-              {healthUp === null ? "Checking..." : healthUp ? "Engine Online" : "Backend Offline"}
+          {/* Temporary Post-Strike Edge Glow (Dissolves smoothly after ~3.4s) */}
+          <div className="dashboard-edge-light" aria-hidden="true">
+            <span className="edge-corner tl" />
+            <span className="edge-corner tr" />
+            <span className="edge-corner bl" />
+            <span className="edge-corner br" />
+          </div>
+
+          {/* Top Floating VisionOS / Safari Command Pill */}
+          <header className="vision-topbar vision-window-enter">
+            <div className="topbar-left">
+              <div className="mac-lights">
+                <button
+                  type="button"
+                  className="mac-dot close"
+                  title="Return to Star Homepage"
+                  onClick={handleReturnHome}
+                  aria-label="Return to Homepage"
+                />
+                <button
+                  type="button"
+                  className="mac-dot minimize"
+                  title="Zen Mode (hide side panels)"
+                  onClick={handleToggleZen}
+                  aria-label="Toggle Zen Mode"
+                />
+                <button
+                  type="button"
+                  className="mac-dot maximize"
+                  title="Show all spatial windows"
+                  onClick={() => {
+                    setLeftOpen(true);
+                    setPromptsOpen(true);
+                    setRightOpen(true);
+                  }}
+                  aria-label="Show all spatial windows"
+                />
+              </div>
+
+              <div className="topbar-nav-arrows">
+                <button
+                  type="button"
+                  className={`vision-icon-btn ${leftOpen ? "active" : ""}`}
+                  onClick={() => setLeftOpen((v) => !v)}
+                  title="Toggle Navigation Dock"
+                >
+                  <PanelLeft size={14} />
+                </button>
+                <button
+                  type="button"
+                  className={`vision-icon-btn ${promptsOpen ? "active" : ""}`}
+                  onClick={() => setPromptsOpen((v) => !v)}
+                  title="Toggle Quick Prompts Drawer"
+                >
+                  {promptsOpen ? <ChevronLeft size={14} /> : <ChevronRight size={14} />}
+                </button>
+              </div>
             </div>
 
-            <button type="button" className="ghost-btn icon-inline" onClick={handleReplaySky}>
-              <Cloud size={14} /> Replay Sky
-            </button>
+            <div className="topbar-address-pill">
+              <Lock size={11} className="addr-lock" />
+              <span>semanticcache.engine</span>
+              <span className="addr-sep">·</span>
+              <span className={`addr-status-dot ${healthUp ? "up" : "down"}`} />
+              <span className="addr-status-text">
+                {healthUp === null ? "Checking" : healthUp ? "Online" : "Offline"}
+              </span>
+            </div>
 
-            {user ? (
-              <button type="button" className="ghost-btn" onClick={handleLogout}>
-                {user.username} · Sign Out
+            <div className="topbar-right">
+              <button
+                type="button"
+                className="vision-icon-btn"
+                onClick={refreshTelemetry}
+                title="Refresh telemetry"
+              >
+                <RefreshCw size={13} />
               </button>
-            ) : (
-              <button type="button" className="primary-btn" onClick={() => setShowAuthModal(true)}>
-                Sign In
+              <button
+                type="button"
+                className={`vision-icon-btn ${rightOpen ? "active" : ""}`}
+                onClick={() => setRightOpen((v) => !v)}
+                title="Toggle Telemetry Window"
+              >
+                <PanelRight size={14} />
               </button>
-            )}
+            </div>
+          </header>
 
-            <button
-              type="button"
-              className={`snap-toggle-btn ${rightOpen ? "active" : ""}`}
-              onClick={() => setRightOpen((v) => !v)}
-              title="Toggle Right Telemetry & Graphs Pane"
+          {/* 3 Floating Spatial Glass Windows */}
+          <main className="vision-workspace">
+            {/* WINDOW 1: Left Floating Navigation Dock */}
+            <aside
+              className={`vision-glass vision-left-dock ${
+                leftOpen ? "pane-visible" : "pane-dissolved"
+              }`}
             >
-              <PanelRight size={16} />
-            </button>
-          </div>
-        </header>
+              <div className="dock-brand-row">
+                <div className="dock-brand-left">
+                  <BrandLogo size={26} />
+                  <span>SemanticCache</span>
+                </div>
+                <button
+                  type="button"
+                  className="vision-icon-btn subtle"
+                  onClick={() => setLeftOpen(false)}
+                  title="Hide sidebar"
+                >
+                  <ChevronLeft size={14} />
+                </button>
+              </div>
 
-        {/* 3-Pane Antigravity Snap Workspace */}
-        <main className={`dash-main-3pane ${gridColsClass} build-reveal delay-2`}>
-          {/* PANE 1: Left Research Explorer */}
-          {leftOpen && (
-            <aside className="glass-card dash-sidebar">
-              <div className="pane-header">
-                <span className="pane-title">
-                  <Sparkles size={14} /> Research Explorer
+              <button type="button" className="vision-new-btn" onClick={handleNewSession}>
+                <Plus size={14} /> New Session
+              </button>
+
+              <div className="dock-section-label">MAIN MENU</div>
+              <div className="dock-menu">
+                <button type="button" className="dock-item" onClick={handleReturnHome}>
+                  <Home size={14} /> Star Homepage
+                </button>
+                <button
+                  type="button"
+                  className={`dock-item ${activeNavTab === "console" ? "active" : ""}`}
+                  onClick={() => setActiveNavTab("console")}
+                >
+                  <Terminal size={14} /> Query Console
+                </button>
+                <button
+                  type="button"
+                  className={`dock-item ${promptsOpen ? "active" : ""}`}
+                  onClick={() => {
+                    setActiveNavTab("prompts");
+                    setPromptsOpen((v) => !v);
+                  }}
+                >
+                  <Sparkles size={14} /> Quick Prompts
+                </button>
+                <button
+                  type="button"
+                  className={`dock-item ${rightOpen ? "active" : ""}`}
+                  onClick={() => setRightOpen((v) => !v)}
+                >
+                  <Activity size={14} /> Live Telemetry
+                </button>
+              </div>
+
+              <div className="dock-spacer" />
+
+              <div className="dock-promo-card">
+                <span className="dock-promo-pill">
+                  <ShieldCheck size={12} /> Dual-Stage ONNX
+                </span>
+                <strong>Gate Pipeline Active</strong>
+                <p>Stage-1 ≥ 0.75 · Query ≥ 0.85 · Answer ≥ 0.90 · K-Tail 100</p>
+                <button
+                  type="button"
+                  className="dock-promo-btn"
+                  onClick={() => setRightOpen(true)}
+                >
+                  Inspect Metrics
+                </button>
+              </div>
+
+              <button
+                type="button"
+                className="dock-user-row"
+                onClick={() => (user ? handleLogout() : setShowAuthModal(true))}
+              >
+                <span className="dock-avatar">
+                  <User size={14} />
+                </span>
+                <span className="dock-user-info">
+                  <strong>{user ? user.username : "Guest Researcher"}</strong>
+                  <span>{user ? "Click to Sign Out" : "Sign In · JWT Auth"}</span>
+                </span>
+              </button>
+            </aside>
+
+            {/* WINDOW 2: Center Split Spatial Console (Prompts Column + Chat Column) */}
+            <section className="vision-glass vision-center-window vision-window-enter">
+              {/* Inner Collapsible Quick-Prompts List (like KCHAT Message List) */}
+              <div
+                className={`center-prompts-col ${
+                  promptsOpen ? "col-visible" : "col-dissolved"
+                }`}
+              >
+                <div className="col-header">
+                  <span>Test Prompts</span>
+                  <button
+                    type="button"
+                    className="vision-icon-btn subtle"
+                    onClick={handleNewSession}
+                    title="Clear conversation"
+                  >
+                    <Plus size={14} />
+                  </button>
+                </div>
+
+                <div className="col-search-box">
+                  <Search size={13} />
+                  <input
+                    type="text"
+                    placeholder="Search prompts..."
+                    value={promptFilter}
+                    onChange={(e) => setPromptFilter(e.target.value)}
+                  />
+                </div>
+
+                <div className="col-prompts-scroll">
+                  {["Query-Equivalence", "Answer-Entailment"].map((group) => {
+                    const items = filteredPrompts.filter((p) => p.group === group);
+                    if (items.length === 0) return null;
+                    return (
+                      <div key={group} className="prompt-group-block">
+                        <div className="prompt-group-pill">{group}</div>
+                        {items.map((item) => (
+                          <button
+                            key={item.text}
+                            type="button"
+                            className="prompt-list-item"
+                            onClick={() => handleSend(item.text)}
+                            disabled={loading}
+                          >
+                            <div className="prompt-item-top">
+                              <strong>{item.title}</strong>
+                              <span className={`prompt-tag ${item.tag.toLowerCase()}`}>
+                                {item.tag}
+                              </span>
+                            </div>
+                            <p>{item.text}</p>
+                          </button>
+                        ))}
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Inner Right Chat Console */}
+              <div className="center-chat-col">
+                <div className="chat-top-stage">
+                  <div className="chat-identity">
+                    <BrandLogo size={38} />
+                    <div>
+                      <h2>SemanticCache Engine</h2>
+                      <span>Query-Equivalence + Answer-Entailment Gateway</span>
+                    </div>
+                  </div>
+
+                  <div className="provider-pills" role="group" aria-label="LLM Provider">
+                    {[
+                      { id: "auto", label: "Auto" },
+                      { id: "groq", label: "Groq" },
+                      { id: "gemini", label: "Gemini" },
+                    ].map((p) => (
+                      <button
+                        key={p.id}
+                        type="button"
+                        className={`provider-pill ${provider === p.id ? "active" : ""}`}
+                        onClick={() => setProvider(p.id)}
+                      >
+                        {p.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="chat-messages" ref={chatScrollRef}>
+                  <div className="chat-messages-inner" ref={chatContentRef}>
+                    {messages.length === 0 ? (
+                      <div className="empty-state">
+                        <h3>Spatial Semantic Console Ready</h3>
+                        <p>
+                          Pick a prompt from the left drawer or ask anything below. Watch
+                          Apple-glass bubbles respond in milliseconds on semantic hits.
+                        </p>
+                      </div>
+                    ) : (
+                      messages.map((msg) => (
+                        <div key={msg.id} className={`msg-row ${msg.role} vision-bubble-in`}>
+                          {msg.role === "assistant" && (
+                            <div className="msg-author-head">
+                              <BrandLogo size={18} />
+                              <strong>SemanticCache</strong>
+                              <span className="msg-model-chip">{msg.provider || "cache"}</span>
+                            </div>
+                          )}
+                          <div className="msg-bubble">{msg.text}</div>
+
+                          {msg.role === "assistant" && (
+                            <div className="subtle-telemetry">
+                              <span
+                                className={`subtle-dot ${
+                                  msg.cacheHit
+                                    ? "hit"
+                                    : msg.verificationStage === "CROSS_ENCODER_REJECTED"
+                                    ? "rejected"
+                                    : "miss"
+                                }`}
+                              />
+                              <span>
+                                {msg.cacheHit
+                                  ? msg.verificationStage === "ANSWER_ENTAILMENT_VERIFIED"
+                                    ? "Cache hit · Answer-entailed"
+                                    : msg.verificationStage === "REQUEST_COALESCED"
+                                    ? "Cache hit · Coalesced"
+                                    : "Cache hit"
+                                  : msg.verificationStage === "CROSS_ENCODER_REJECTED"
+                                  ? "Cross-encoder rejected → LLM"
+                                  : "Sent to LLM"}
+                              </span>
+                              {msg.latencyMs != null && <span>· {msg.latencyMs} ms</span>}
+                              {typeof msg.stage1Similarity === "number" && (
+                                <span>· S1 {(msg.stage1Similarity * 100).toFixed(1)}%</span>
+                              )}
+                              {typeof msg.stage2CrossEncoderScore === "number" && (
+                                <span>· S2 {(msg.stage2CrossEncoderScore * 100).toFixed(1)}%</span>
+                              )}
+                            </div>
+                          )}
+                        </div>
+                      ))
+                    )}
+
+                    {loading && (
+                      <div className="pipeline-loader vision-bubble-in">
+                        <span className="pulse-dot" />
+                        {PIPELINE_STEPS[pipelineStepIdx]}
+                      </div>
+                    )}
+                    <div ref={messagesEndRef} />
+                  </div>
+                </div>
+
+                <form
+                  className="chat-composer"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    handleSend();
+                  }}
+                >
+                  <input
+                    type="text"
+                    placeholder="Ask SemanticCache-LLM..."
+                    value={promptInput}
+                    onChange={(e) => setPromptInput(e.target.value)}
+                    disabled={loading}
+                  />
+                  <button
+                    type="submit"
+                    className="vision-send-btn"
+                    disabled={loading || !promptInput.trim()}
+                    aria-label="Send query"
+                  >
+                    <Send size={15} />
+                  </button>
+                </form>
+              </div>
+            </section>
+
+            {/* WINDOW 3: Right Floating Glass Telemetry & Graphs Window */}
+            <aside
+              className={`vision-glass vision-right-dock ${
+                rightOpen ? "pane-visible" : "pane-dissolved"
+              }`}
+            >
+              <div className="right-profile-head">
+                <div className="right-profile-left">
+                  <BrandLogo size={32} />
+                  <div>
+                    <strong>Live Engine Stats</strong>
+                    <span>{hitRatePct}% Hit Ratio</span>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  className="vision-icon-btn subtle"
+                  onClick={() => setRightOpen(false)}
+                  title="Hide telemetry window"
+                >
+                  <ChevronRight size={14} />
+                </button>
+              </div>
+
+              <div className="right-stat-chips">
+                <span className="stat-chip">
+                  Hits <strong>{metrics.cacheHits || 0}</strong>
+                </span>
+                <span className="stat-chip">
+                  Misses <strong>{metrics.cacheMisses || 0}</strong>
+                </span>
+                <span className="stat-chip accent">
+                  Total <strong>{metrics.totalRequests || 0}</strong>
                 </span>
               </div>
 
-              <div className="embla-header">
-                <h3 className="sidebar-section-title">Quick Test Prompts</h3>
-                <div className="embla-controls">
-                  <button
-                    type="button"
-                    className="embla-nav-btn"
-                    onClick={() => emblaApi?.scrollPrev()}
-                    aria-label="Previous test"
-                  >
-                    <ChevronLeft size={14} />
-                  </button>
-                  <button
-                    type="button"
-                    className="embla-nav-btn"
-                    onClick={() => emblaApi?.scrollNext()}
-                    aria-label="Next test"
-                  >
-                    <ChevronRight size={14} />
-                  </button>
-                </div>
-              </div>
-
-              <div className="embla" ref={emblaRef}>
-                <div className="embla-container">
-                  {DEMO_PROMPTS.map((item) => (
-                    <button
-                      key={item.text}
-                      type="button"
-                      className="preset-btn embla-slide"
-                      onClick={() => handleSend(item.text)}
-                      disabled={loading}
-                    >
-                      <span className="preset-tag">{item.tag}</span>
-                      <div>{item.text}</div>
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div className="pipeline-legend">
-                <strong>Architecture Pipeline</strong>
-                <br />
-                1. <strong>Stage 1:</strong> Vector Cosine ≥ 0.75
-                <br />
-                2. <strong>Stage 2:</strong> ONNX Intent ≥ 0.85
-                <br />
-                3. <strong>Eviction:</strong> K-Tail Density + Cost
+              <div className="right-inspector-scroll">
+                <MetricsInspector
+                  metrics={metrics}
+                  queryHistory={queryHistory}
+                  lastResponse={lastResponse}
+                />
               </div>
             </aside>
-          )}
-
-          {/* PANE 2: Center Query Console */}
-          <section className="glass-card chat-panel">
-            <div className="chat-panel-header">
-              <h2 className="heading-build">Semantic Query Console</h2>
-              <div className="provider-pills" role="group" aria-label="LLM Provider">
-                {[
-                  { id: "auto", label: "Auto" },
-                  { id: "groq", label: "Groq" },
-                  { id: "gemini", label: "Gemini" },
-                ].map((p) => (
-                  <button
-                    key={p.id}
-                    type="button"
-                    className={`provider-pill ${provider === p.id ? "active" : ""}`}
-                    onClick={() => setProvider(p.id)}
-                  >
-                    {p.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div className="chat-messages" ref={chatScrollRef}>
-              <div className="chat-messages-inner" ref={chatContentRef}>
-                {messages.length === 0 ? (
-                  <div className="empty-state">
-                    <h3>Ask anything to test Semantic Caching</h3>
-                    <p>
-                      Send a seed query, then rephrase it — or test an intent trap to watch
-                      Stage-2 Cross-Encoder filter false positives in real time.
-                    </p>
-                  </div>
-                ) : (
-                  messages.map((msg) => (
-                    <div key={msg.id} className={`msg-row ${msg.role}`}>
-                      <div className="msg-bubble">{msg.text}</div>
-
-                      {msg.role === "assistant" && (
-                        <div className="subtle-telemetry">
-                          <span
-                            className={`subtle-dot ${
-                              msg.cacheHit
-                                ? "hit"
-                                : msg.verificationStage === "CROSS_ENCODER_REJECTED"
-                                ? "rejected"
-                                : "miss"
-                            }`}
-                          />
-                          <span>
-                            {msg.cacheHit
-                              ? msg.verificationStage === "ANSWER_ENTAILMENT_VERIFIED"
-                                ? "Cache hit (Answer-entailed)"
-                                : msg.verificationStage === "REQUEST_COALESCED"
-                                ? "Cache hit (Coalesced)"
-                                : "Cache hit"
-                              : msg.verificationStage === "CROSS_ENCODER_REJECTED"
-                              ? "Cross-encoder rejected → LLM"
-                              : "Sent to LLM"}
-                          </span>
-                          {msg.latencyMs != null && <span>· {msg.latencyMs} ms</span>}
-                          {typeof msg.stage1Similarity === "number" && (
-                            <span>· S1 {(msg.stage1Similarity * 100).toFixed(1)}%</span>
-                          )}
-                          {typeof msg.stage2CrossEncoderScore === "number" && (
-                            <span>· S2 {(msg.stage2CrossEncoderScore * 100).toFixed(1)}%</span>
-                          )}
-                          {msg.provider && <span>· {msg.provider}</span>}
-                        </div>
-                      )}
-                    </div>
-                  ))
-                )}
-
-                {loading && (
-                  <div className="pipeline-loader">
-                    <span className="pulse-dot" />
-                    {PIPELINE_STEPS[pipelineStepIdx]}
-                  </div>
-                )}
-
-                <div ref={messagesEndRef} />
-              </div>
-            </div>
-
-            <div className="chat-input-bar">
-              <textarea
-                rows={1}
-                placeholder="Ask SemanticCache-LLM..."
-                value={promptInput}
-                onChange={(e) => setPromptInput(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" && !e.shiftKey) {
-                    e.preventDefault();
-                    handleSend();
-                  }
-                }}
-              />
-              <button
-                type="button"
-                className="primary-btn icon-inline"
-                onClick={() => handleSend()}
-                disabled={loading || !promptInput.trim()}
-              >
-                <Send size={14} /> {loading ? "Running" : "Send"}
-              </button>
-            </div>
-          </section>
-
-          {/* PANE 3: Right Telemetry & Graphs Inspector */}
-          {rightOpen && (
-            <MetricsInspector
-              metrics={metrics}
-              queryHistory={queryHistory}
-              lastResponse={lastResponse}
-            />
-          )}
-        </main>
-      </div>
+          </main>
+        </div>
+      )}
 
       {showAuthModal && (
-        <AuthModal onClose={() => setShowAuthModal(false)} onSuccess={(u) => setUser(u)} />
+        <AuthModal
+          onClose={() => setShowAuthModal(false)}
+          onSuccess={(u) => setUser(u)}
+        />
       )}
     </>
   );

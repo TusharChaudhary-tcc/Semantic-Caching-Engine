@@ -85,14 +85,14 @@ export default function MetricsInspector({ metrics, queryHistory, lastResponse }
           <svg className="latency-chart" viewBox={`0 0 ${chartW} ${chartH}`}>
             <defs>
               <linearGradient id="latencyAreaGrad" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="#38bdf8" stopOpacity="0.32" />
-                <stop offset="100%" stopColor="#38bdf8" stopOpacity="0.0" />
+                <stop offset="0%" stopColor="#fde047" stopOpacity="0.34" />
+                <stop offset="100%" stopColor="#fde047" stopOpacity="0.0" />
               </linearGradient>
             </defs>
             <line x1="0" y1={chartH - 10} x2={chartW} y2={chartH - 10} className="chart-axis" />
             {areaStr && <polygon points={areaStr} fill="url(#latencyAreaGrad)" />}
             {points.length > 1 && (
-              <polyline points={polylineStr} fill="none" stroke="#38bdf8" strokeWidth="2" />
+              <polyline points={polylineStr} fill="none" stroke="#fef08a" strokeWidth="2" />
             )}
             {points.map((p) => (
               <circle
@@ -100,8 +100,8 @@ export default function MetricsInspector({ metrics, queryHistory, lastResponse }
                 cx={p.x}
                 cy={p.y}
                 r="3.5"
-                fill={p.cacheHit ? "#34d399" : "#fbbf24"}
-                stroke="#061326"
+                fill={p.cacheHit ? "#fef08a" : "#fb923c"}
+                stroke="#0b0a08"
                 strokeWidth="1.2"
               >
                 <title>{`${p.latencyMs} ms (${p.cacheHit ? "HIT" : "MISS"})`}</title>
