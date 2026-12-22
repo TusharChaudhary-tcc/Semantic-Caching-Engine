@@ -17,10 +17,10 @@ RUN apt-get update && apt-get install -y --no-install-recommends curl ca-certifi
     && rm -rf /var/lib/apt/lists/*
 
 COPY --from=build /app/target/*.jar app.jar
-RUN mkdir -p /app/models /app/data
+RUN mkdir -p /app/models /app/data && chmod -R 777 /app/data
 
-# Optional: pass MODEL_BASE_URL at build time to fetch gitignored ONNX artifacts (e.g., from a GitHub Release)
-ARG MODEL_BASE_URL=""
+# Public GitHub Release default so Hugging Face Spaces (and Railway) download the 4 ONNX models automatically
+ARG MODEL_BASE_URL="https://github.com/TusharChaudhary-tcc/Semantic-Caching-Engine/releases/download/models-v1"
 RUN if [ -n "$MODEL_BASE_URL" ]; then \
       echo "Downloading ONNX models from $MODEL_BASE_URL ..." && \
       curl -fSL "$MODEL_BASE_URL/cross-encoder.onnx" -o /app/models/cross-encoder.onnx && \
@@ -31,7 +31,7 @@ RUN if [ -n "$MODEL_BASE_URL" ]; then \
       echo "No MODEL_BASE_URL set; mount or copy /app/models separately if needed."; \
     fi
 
-ENV PORT=8080
-EXPOSE 8080
+ENV PORT=7860
+EXPOSE 7860
 
 ENTRYPOINT ["java", "-XX:MaxRAMPercentage=70.0", "-Djava.security.egd=file:/dev/./urandom", "-jar", "/app/app.jar"]
