@@ -6,3 +6,4 @@ benchmarks/__pycache__/
 *.env
 backend/data/
 backend/models/
+sce.pem
