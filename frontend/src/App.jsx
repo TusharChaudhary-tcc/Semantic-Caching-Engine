@@ -74,9 +74,14 @@ const DEMO_PROMPTS = [
 ];
 
 const INTRO_SEEN_KEY = "sc_intro_seen";
+const HARD_RELOAD_KEY = "sc_hard_reload";
 
-function hasSeenIntro() {
+function shouldSkipIntro() {
   try {
+    if (window.sessionStorage.getItem(HARD_RELOAD_KEY) === "1") {
+      window.sessionStorage.removeItem(HARD_RELOAD_KEY);
+      return false;
+    }
     return window.localStorage.getItem(INTRO_SEEN_KEY) === "true";
   } catch {
     return false;
@@ -99,9 +104,29 @@ const PIPELINE_STEPS = [
 ];
 
 export default function App() {
-  const [activeView, setActiveView] = useState(() => (hasSeenIntro() ? "console" : "home")); // "home" | "console"
-  const [desktopRevealed, setDesktopRevealed] = useState(() => hasSeenIntro());
+  const [skipIntro] = useState(() => shouldSkipIntro());
+  const [activeView, setActiveView] = useState(skipIntro ? "console" : "home"); // "home" | "console"
+  const [desktopRevealed, setDesktopRevealed] = useState(skipIntro);
   const [edgeGlowActive, setEdgeGlowActive] = useState(false);
+
+  // Detect hard refresh shortcuts (Ctrl+Shift+R, Cmd+Shift+R, Ctrl+F5, Shift+F5) so next boot replays the scroll intro
+  useEffect(() => {
+    const onKeyDown = (e) => {
+      const key = e.key?.toLowerCase();
+      const isHardReload =
+        ((e.ctrlKey || e.metaKey) && e.shiftKey && key === "r") ||
+        ((e.ctrlKey || e.shiftKey) && key === "f5");
+      if (isHardReload) {
+        try {
+          window.sessionStorage.setItem(HARD_RELOAD_KEY, "1");
+        } catch {
+          // Ignore storage quota / privacy errors
+        }
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
   const [theme, setTheme] = useState(() => {
     try {
       const saved = window.localStorage.getItem("sc_theme");
