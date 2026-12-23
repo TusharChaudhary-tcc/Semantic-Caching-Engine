@@ -32,54 +32,69 @@ import "./App.css";
 
 const DEMO_PROMPTS = [
   {
-    group: "Query-Equivalence",
-    tag: "SEED",
+    group: "Password & Security",
     title: "Password Reset",
     text: "How do I reset my password?",
   },
   {
-    group: "Query-Equivalence",
-    tag: "HIT",
-    title: "Password Paraphrase",
+    group: "Password & Security",
+    title: "Forgot Password",
     text: "I forgot my password, how can I reset it?",
   },
   {
-    group: "Query-Equivalence",
-    tag: "TRAP",
-    title: "Password Strength Trap",
+    group: "Password & Security",
+    title: "Password Strength",
     text: "What is a good password strength?",
   },
   {
-    group: "Answer-Entailment",
-    tag: "SEED",
-    title: "Bamboo Consumer",
+    group: "Nature & Science",
+    title: "Bamboo Diet",
     text: "which animal eats bamboo a lot",
   },
   {
-    group: "Answer-Entailment",
-    tag: "ENTAIL",
+    group: "Nature & Science",
     title: "Giant Panda Diet",
     text: "what does giant panda eat",
   },
   {
-    group: "Dataset Warm-Up",
-    tag: "HIT",
-    title: "Healthy Tips (Paraphrase)",
+    group: "General Knowledge",
+    title: "Healthy Living",
     text: "Share 3 ways to stay healthy",
   },
   {
-    group: "Dataset Warm-Up",
-    tag: "HIT",
-    title: "Atomic Structure (Paraphrase)",
+    group: "General Knowledge",
+    title: "Atomic Structure",
     text: "What is an atom made of?",
   },
   {
-    group: "Dataset Warm-Up",
-    tag: "HIT",
-    title: "Air Pollution (Paraphrase)",
+    group: "General Knowledge",
+    title: "Air Pollution",
     text: "How can we cut down air pollution?",
   },
 ];
+
+const INTRO_SEEN_KEY = "sc_intro_seen";
+const HARD_RELOAD_KEY = "sc_hard_reload";
+
+function shouldSkipIntro() {
+  try {
+    if (window.sessionStorage.getItem(HARD_RELOAD_KEY) === "1") {
+      window.sessionStorage.removeItem(HARD_RELOAD_KEY);
+      return false;
+    }
+    return window.localStorage.getItem(INTRO_SEEN_KEY) === "true";
+  } catch {
+    return false;
+  }
+}
+
+function markIntroSeen() {
+  try {
+    window.localStorage.setItem(INTRO_SEEN_KEY, "true");
+  } catch {
+    // Ignore storage quota / privacy errors
+  }
+}
 
 const PIPELINE_STEPS = [
   "Generating 768-dim Gemini Embedding...",
@@ -89,9 +104,29 @@ const PIPELINE_STEPS = [
 ];
 
 export default function App() {
-  const [activeView, setActiveView] = useState("home"); // "home" | "console"
-  const [desktopRevealed, setDesktopRevealed] = useState(false);
+  const [skipIntro] = useState(() => shouldSkipIntro());
+  const [activeView, setActiveView] = useState(skipIntro ? "console" : "home"); // "home" | "console"
+  const [desktopRevealed, setDesktopRevealed] = useState(skipIntro);
   const [edgeGlowActive, setEdgeGlowActive] = useState(false);
+
+  // Detect hard refresh shortcuts (Ctrl+Shift+R, Cmd+Shift+R, Ctrl+F5, Shift+F5) so next boot replays the scroll intro
+  useEffect(() => {
+    const onKeyDown = (e) => {
+      const key = e.key?.toLowerCase();
+      const isHardReload =
+        ((e.ctrlKey || e.metaKey) && e.shiftKey && key === "r") ||
+        ((e.ctrlKey || e.shiftKey) && key === "f5");
+      if (isHardReload) {
+        try {
+          window.sessionStorage.setItem(HARD_RELOAD_KEY, "1");
+        } catch {
+          // Ignore storage quota / privacy errors
+        }
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
   const [theme, setTheme] = useState(() => {
     try {
       const saved = window.localStorage.getItem("sc_theme");
@@ -114,9 +149,9 @@ export default function App() {
     setTheme((prev) => (prev === "dark" ? "light" : "dark"));
   }, []);
 
-  // Spatial Glass Window Hide/Show States
-  const [leftOpen, setLeftOpen] = useState(true);
-  const [promptsOpen, setPromptsOpen] = useState(true);
+  // Clean, spacious opening: only Chat + Telemetry visible by default (toggle Left Dock & Prompts Drawer anytime)
+  const [leftOpen, setLeftOpen] = useState(false);
+  const [promptsOpen, setPromptsOpen] = useState(false);
   const [rightOpen, setRightOpen] = useState(true);
   const [activeNavTab, setActiveNavTab] = useState("console");
 
@@ -250,6 +285,7 @@ export default function App() {
   }, []);
 
   const handleLaunchConsole = useCallback(() => {
+    markIntroSeen();
     setDesktopRevealed(true);
     setActiveView("console");
   }, []);
@@ -310,7 +346,7 @@ export default function App() {
         {
           id: Date.now() + 1,
           role: "error",
-          text: `Backend error: ${err.message}. Make sure Spring Boot (localhost:8080) is running.`,
+          text: `Backend error: ${err.message}. Please try again in a moment.`,
         },
       ]);
     } finally {
@@ -405,7 +441,7 @@ export default function App() {
           <div className="topbar-right">
             <div
               className={`status-indicator ${healthUp ? "up" : healthUp === false ? "down" : ""}`}
-              title="Backend API Status (localhost:8080)"
+              title="Backend API Status"
             >
               <span className="status-indicator-dot" />
               <span>{healthUp === null ? "Checking" : healthUp ? "Engine Active" : "Standby"}</span>
@@ -588,7 +624,7 @@ export default function App() {
 
               <div className="col-prompts-scroll" ref={promptsScrollRef}>
                 <div ref={promptsContentRef}>
-                  {["Query-Equivalence", "Answer-Entailment", "Dataset Warm-Up"].map((group) => {
+                  {["Password & Security", "Nature & Science", "General Knowledge"].map((group) => {
                     const items = filteredPrompts.filter((p) => p.group === group);
                     if (items.length === 0) return null;
                     return (
@@ -604,9 +640,6 @@ export default function App() {
                           >
                             <div className="prompt-item-top">
                               <strong>{item.title}</strong>
-                              <span className={`prompt-tag ${item.tag.toLowerCase()}`}>
-                                {item.tag}
-                              </span>
                             </div>
                             <p>{item.text}</p>
                           </button>
@@ -743,9 +776,6 @@ export default function App() {
                         onClick={() => handleSend(item.text)}
                         disabled={loading}
                       >
-                        <span className={`prompt-tag ${item.tag.toLowerCase()}`}>
-                          {item.tag}
-                        </span>
                         <span>{item.text}</span>
                       </button>
                     ))}
